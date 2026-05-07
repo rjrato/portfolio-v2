@@ -53,6 +53,7 @@ const FRAG = `
 precision mediump float;
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform float u_scroll;
 uniform vec3 u_bg;
 
 ${NOISE_LIB}
@@ -61,6 +62,7 @@ void main() {
   vec2 res = u_resolution;
   vec2 frag = gl_FragCoord.xy;
   vec2 uv = (frag - 0.5 * res) / res.y;
+  uv.y -= u_scroll * 0.4;
 
   float t = u_time * 0.50;
 
@@ -68,10 +70,10 @@ void main() {
   float cloudsHi  = warpedFbm(uv * 3.2 + vec2(t * 0.06, -t * 0.05), u_time * 0.45);
 
   float density = cloudsLow * 0.65 + cloudsHi * 0.35;
-  density = smoothstep(0.30, 0.55, density);
+  density = smoothstep(0.30, 0.60, density);
 
   // Subtle neutral-gray lift on cloud peaks — no accent colour involved.
-  vec3 cloudTone = u_bg + vec3(0.0700, 0.072, 0.074);
+  vec3 cloudTone = u_bg + vec3(0.050, 0.052, 0.054);
   vec3 col = mix(u_bg, cloudTone, density);
 
   // Static film grain to break banding.
@@ -125,10 +127,11 @@ export function AuroraBackground() {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
 
-    const aPos  = gl.getAttribLocation(program, "a_position");
-    const uTime = gl.getUniformLocation(program, "u_time");
-    const uRes  = gl.getUniformLocation(program, "u_resolution");
-    const uBg   = gl.getUniformLocation(program, "u_bg");
+    const aPos    = gl.getAttribLocation(program, "a_position");
+    const uTime   = gl.getUniformLocation(program, "u_time");
+    const uRes    = gl.getUniformLocation(program, "u_resolution");
+    const uScroll = gl.getUniformLocation(program, "u_scroll");
+    const uBg     = gl.getUniformLocation(program, "u_bg");
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -190,6 +193,7 @@ export function AuroraBackground() {
     const renderFrame = (t: number) => {
       gl.uniform1f(uTime, t);
       gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uScroll, window.scrollY / window.innerHeight);
       gl.uniform3f(uBg, bgVec[0], bgVec[1], bgVec[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
