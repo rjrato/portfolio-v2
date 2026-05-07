@@ -13,7 +13,7 @@ export function Footer({ dict }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="py-12 border-border bg-card/30">
+    <footer className="py-12 border-border">
       <div className="container px-6 md:px-12 xl:px-16">
         <div className="flex flex-col items-center gap-6">
           {/* Wordmark */}

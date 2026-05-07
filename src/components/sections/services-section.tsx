@@ -101,7 +101,7 @@ function scrollToContact() {
 
 export function ServicesSection({ dict }: ServicesSectionProps) {
   return (
-    <section id="services" className="py-20 md:py-32 bg-card/30">
+    <section id="services" className="py-20 md:py-32">
       <div className="container px-6 md:px-12 xl:px-16">
         {/* Header */}
         <div className="text-center mb-16">

@@ -1,19 +1,460 @@
-⨯ Error: A "use server" file can only export async functions, found object.
-Read more: https://nextjs.org/docs/messages/invalid-use-server-value
-    at module evaluation (D:\Dev\portfolio-v2\.next\dev\server\chunks\ssr\[root-of-the-server]__0d41i8u._.js:272:239)
-    at module evaluation (.next-internal\server\app\[lang]\page\actions.js (server actions loader):1:1)
-    at module evaluation (D:\Dev\portfolio-v2\.next\dev\server\chunks\ssr\[root-of-the-server]__0d41i8u._.js:293:368)
-> 1 | export {submitContact as '604ff0cd578ba2ea963b0448bdfd745a574ba3b2f3'} from 'ACTIONS_MODULE0'
-    | ^
-  2 | {
-  digest: '2125848084@E352'
+"use client"
+
+import { useEffect, useRef } from "react"
+
+const VERTEX_SHADER = `
+attribute vec2 a_position;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
 }
- POST /pt 500 in 580ms (next.js: 20ms, proxy.ts: 10ms, application-code: 550ms)
-[browser] Uncaught Error: A "use server" file can only export async functions, found object.
-Read more: https://nextjs.org/docs/messages/invalid-use-server-value
-    at module evaluation (about://React/Server/D:%5CDev%5Cportfolio-v2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0d41i8u._.js?22:272:239)
-    at module evaluation (.next-internal\server\app\[lang]\page\actions.js (server actions loader):1:1)
-    at module evaluation (about://React/Server/D:%5CDev%5Cportfolio-v2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0d41i8u._.js?24:293:368)
-    at ContactSection (src/components/sections/contact-section.tsx:35:13)
-    at HomePage (src\app\[lang]\page.tsx:45:11)
-> 1 | export {submitContact as '604ff0cd578ba2ea963b0448bdfd745a574ba3b2f3'} from 'ACTIONS_MODULE0'
+`
+
+// Shared GLSL helpers (noise + warped fbm). Inlined into each fragment shader
+// so each program is self-contained.
+const NOISE_LIB = `
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = rot * p * 2.02;
+    a *= 0.5;
+  }
+  return v;
+}
+
+float warpedFbm(vec2 p, float t) {
+  vec2 q = vec2(
+    fbm(p + vec2(0.0, t * 0.05)),
+    fbm(p + vec2(5.2, -t * 0.04))
+  );
+  return fbm(p + 3.5 * q + vec2(1.7, 9.2));
+}
+`
+
+// Background layer: sky + aurora curtains. Fully opaque.
+const BG_FRAGMENT_SHADER = `
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_resolution;
+uniform float u_time;
+
+const vec3 ATMOS_DARK  = vec3(0.030, 0.045, 0.085);
+const vec3 ATMOS_MID   = vec3(0.055, 0.085, 0.165);
+const vec3 AURORA_COOL = vec3(0.20, 0.55, 1.00);
+const vec3 AURORA_DEEP = vec3(0.10, 0.25, 0.65);
+
+${NOISE_LIB}
+
+void main() {
+  vec2 res = u_resolution;
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = (frag - 0.5 * res) / res.y;
+
+  float t = u_time * 0.18;
+
+  float aurora = 0.0;
+  vec3 auroraColor = vec3(0.0);
+
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec2 p = uv * (0.9 + fi * 0.4);
+    p.x += t * (0.06 + fi * 0.02);
+    p.y += sin(t * 0.3 + fi) * 0.15;
+
+    float w = warpedFbm(p * 1.4 + fi * 7.13, u_time * (0.4 + fi * 0.18));
+    float axis = uv.y * 0.6 + sin(uv.x * 1.3 + t * 0.4 + fi) * 0.35;
+    float band = exp(-pow((axis - (w - 0.5) * 1.6), 2.0) * (2.5 + fi * 0.8));
+
+    float intensity = band * (0.55 + 0.45 * w);
+    aurora += intensity * (0.6 / (1.0 + fi * 0.6));
+
+    vec3 layerCol = mix(AURORA_DEEP, AURORA_COOL, 0.4 + 0.22 * fi + 0.4 * w);
+    auroraColor += layerCol * intensity * (0.65 / (1.0 + fi * 0.5));
+  }
+
+  vec3 col = mix(ATMOS_DARK, ATMOS_MID, smoothstep(-0.6, 0.7, uv.y));
+  col += auroraColor * 0.95;
+
+  float grain = (hash(frag) - 0.5) * 0.025;
+  col += grain;
+
+  float vig = smoothstep(1.25, 0.35, length(uv));
+  col *= 0.55 + 0.55 * vig;
+
+  col = col / (1.0 + col);
+  col = pow(col, vec3(0.92));
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`
+
+// Front layer: clouds only, with alpha so the particle (and aurora) below
+// can show through gaps. Alpha is driven by cloud density.
+const CLOUD_FRAGMENT_SHADER = `
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_resolution;
+uniform float u_time;
+
+const vec3 ATMOS_DARK = vec3(0.030, 0.045, 0.085);
+const vec3 ATMOS_MID  = vec3(0.055, 0.085, 0.165);
+
+${NOISE_LIB}
+
+void main() {
+  vec2 res = u_resolution;
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = (frag - 0.5 * res) / res.y;
+
+  float t = u_time * 0.18;
+
+  float cloudsLow = warpedFbm(uv * 1.1 + vec2(0.0, t * 0.10), u_time * 0.25);
+  float cloudsHi  = warpedFbm(uv * 3.2 + vec2(t * 0.06, -t * 0.05), u_time * 0.45);
+
+  float density = cloudsLow * 0.65 + cloudsHi * 0.35;
+  density = smoothstep(0.22, 0.95, density);
+
+  vec3 cloudTone = mix(ATMOS_MID, ATMOS_DARK * 1.7, density);
+
+  // Soft edge vignette so clouds fade near the borders, matching the bg vignette.
+  float vig = smoothstep(1.4, 0.45, length(uv));
+
+  float alpha = density * 0.78 * vig;
+
+  // Output non-premultiplied; we'll use SRC_ALPHA, ONE_MINUS_SRC_ALPHA blend.
+  gl_FragColor = vec4(cloudTone, alpha);
+}
+`
+
+function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
+  const shader = gl.createShader(type)
+  if (!shader) throw new Error("Failed to create shader")
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const info = gl.getShaderInfoLog(shader)
+    gl.deleteShader(shader)
+    throw new Error("Shader compile error: " + info)
+  }
+  return shader
+}
+
+function createProgram(gl: WebGLRenderingContext, vsSource: string, fsSource: string): WebGLProgram {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource)
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource)
+  const program = gl.createProgram()
+  if (!program) throw new Error("Failed to create program")
+  gl.attachShader(program, vs)
+  gl.attachShader(program, fs)
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const info = gl.getProgramInfoLog(program)
+    gl.deleteProgram(program)
+    throw new Error("Program link error: " + info)
+  }
+  return program
+}
+
+type Layer = {
+  gl: WebGLRenderingContext
+  canvas: HTMLCanvasElement
+  program: WebGLProgram
+  buffer: WebGLBuffer
+  uResolution: WebGLUniformLocation | null
+  uTime: WebGLUniformLocation | null
+}
+
+function setupLayer(canvas: HTMLCanvasElement, fragmentSrc: string, withAlpha: boolean): Layer | null {
+  const gl = canvas.getContext("webgl", {
+    antialias: false,
+    alpha: withAlpha,
+    premultipliedAlpha: false,
+    powerPreference: "high-performance",
+    failIfMajorPerformanceCaveat: false,
+  })
+  if (!gl) return null
+
+  let program: WebGLProgram
+  try {
+    program = createProgram(gl, VERTEX_SHADER, fragmentSrc)
+  } catch (err) {
+    console.log("[v0] Shader error:", err)
+    return null
+  }
+
+  const buffer = gl.createBuffer()
+  if (!buffer) return null
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW,
+  )
+
+  const aPosition = gl.getAttribLocation(program, "a_position")
+  gl.useProgram(program)
+  gl.enableVertexAttribArray(aPosition)
+  gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0)
+
+  if (withAlpha) {
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+  }
+
+  return {
+    gl,
+    canvas,
+    program,
+    buffer,
+    uResolution: gl.getUniformLocation(program, "u_resolution"),
+    uTime: gl.getUniformLocation(program, "u_time"),
+  }
+}
+
+export function AuroraBackground() {
+  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const cloudCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const particleRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const bgCanvas = bgCanvasRef.current
+    const cloudCanvas = cloudCanvasRef.current
+    const particle = particleRef.current
+    if (!bgCanvas || !cloudCanvas || !particle) return
+
+    const bg = setupLayer(bgCanvas, BG_FRAGMENT_SHADER, false)
+    const cloud = setupLayer(cloudCanvas, CLOUD_FRAGMENT_SHADER, true)
+    if (!bg || !cloud) {
+      console.log("[v0] WebGL not available")
+      return
+    }
+
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    const isCoarse =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(pointer: coarse)").matches
+
+    const baseDpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.0 : 1.25)
+    let renderScale = isCoarse ? 0.55 : 0.7
+    const minScale = 0.4
+    let pixelRatio = baseDpr * renderScale
+
+    const resizeLayer = (layer: Layer) => {
+      const cssW = layer.canvas.clientWidth
+      const cssH = layer.canvas.clientHeight
+      const w = Math.max(2, Math.floor(cssW * pixelRatio))
+      const h = Math.max(2, Math.floor(cssH * pixelRatio))
+      if (layer.canvas.width !== w || layer.canvas.height !== h) {
+        layer.canvas.width = w
+        layer.canvas.height = h
+        layer.gl.viewport(0, 0, w, h)
+      }
+    }
+    const resizeAll = () => {
+      resizeLayer(bg)
+      resizeLayer(cloud)
+    }
+
+    // ---- DOM-driven luminous particle (zero shader-frame latency). ----
+    let lastX = window.innerWidth * 0.5
+    let lastY = window.innerHeight * 0.5
+    particle.style.transform = `translate3d(${lastX}px, ${lastY}px, 0) translate(-50%, -50%)`
+
+    const setPointer = (clientX: number, clientY: number) => {
+      lastX = clientX
+      lastY = clientY
+      particle.style.transform = `translate3d(${clientX}px, ${clientY}px, 0) translate(-50%, -50%)`
+    }
+    const onPointerMove = (e: PointerEvent) => setPointer(e.clientX, e.clientY)
+    const onPointerDown = (e: PointerEvent) => {
+      setPointer(e.clientX, e.clientY)
+      particle.classList.add("is-pressed")
+    }
+    const onPointerUp = () => particle.classList.remove("is-pressed")
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) setPointer(e.touches[0].clientX, e.touches[0].clientY)
+    }
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        setPointer(e.touches[0].clientX, e.touches[0].clientY)
+        particle.classList.add("is-pressed")
+      }
+    }
+    const onTouchEnd = () => particle.classList.remove("is-pressed")
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true })
+    window.addEventListener("pointerdown", onPointerDown, { passive: true })
+    window.addEventListener("pointerup", onPointerUp, { passive: true })
+    window.addEventListener("pointercancel", onPointerUp, { passive: true })
+    window.addEventListener("touchmove", onTouchMove, { passive: true })
+    window.addEventListener("touchstart", onTouchStart, { passive: true })
+    window.addEventListener("touchend", onTouchEnd, { passive: true })
+
+    const ro = new ResizeObserver(resizeAll)
+    ro.observe(bgCanvas)
+    resizeAll()
+
+    let raf = 0
+    let running = true
+    const start = performance.now()
+    let slowFrames = 0
+    let lastFrame = start
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        running = false
+        cancelAnimationFrame(raf)
+      } else if (!running) {
+        running = true
+        lastFrame = performance.now()
+        raf = requestAnimationFrame(render)
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+
+    const render = (now: number) => {
+      const dt = now - lastFrame
+      lastFrame = now
+
+      if (dt > 22) {
+        slowFrames++
+        if (slowFrames > 60 && renderScale > minScale) {
+          renderScale = Math.max(minScale, renderScale - 0.1)
+          pixelRatio = baseDpr * renderScale
+          slowFrames = 0
+          resizeAll()
+        }
+      } else if (dt < 17) {
+        slowFrames = Math.max(0, slowFrames - 1)
+      }
+
+      const t = ((now - start) / 1000) * (reduceMotion ? 0.25 : 1)
+
+      // Background layer.
+      bg.gl.useProgram(bg.program)
+      bg.gl.bindBuffer(bg.gl.ARRAY_BUFFER, bg.buffer)
+      const aPosBg = bg.gl.getAttribLocation(bg.program, "a_position")
+      bg.gl.enableVertexAttribArray(aPosBg)
+      bg.gl.vertexAttribPointer(aPosBg, 2, bg.gl.FLOAT, false, 0, 0)
+      bg.gl.uniform2f(bg.uResolution, bg.canvas.width, bg.canvas.height)
+      bg.gl.uniform1f(bg.uTime, t)
+      bg.gl.drawArrays(bg.gl.TRIANGLES, 0, 6)
+
+      // Cloud layer (alpha, drawn into its own canvas which is stacked on top).
+      cloud.gl.useProgram(cloud.program)
+      cloud.gl.bindBuffer(cloud.gl.ARRAY_BUFFER, cloud.buffer)
+      const aPosCl = cloud.gl.getAttribLocation(cloud.program, "a_position")
+      cloud.gl.enableVertexAttribArray(aPosCl)
+      cloud.gl.vertexAttribPointer(aPosCl, 2, cloud.gl.FLOAT, false, 0, 0)
+      cloud.gl.clearColor(0, 0, 0, 0)
+      cloud.gl.clear(cloud.gl.COLOR_BUFFER_BIT)
+      cloud.gl.uniform2f(cloud.uResolution, cloud.canvas.width, cloud.canvas.height)
+      cloud.gl.uniform1f(cloud.uTime, t)
+      cloud.gl.drawArrays(cloud.gl.TRIANGLES, 0, 6)
+
+      if (running) raf = requestAnimationFrame(render)
+    }
+    raf = requestAnimationFrame(render)
+
+    return () => {
+      running = false
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener("pointermove", onPointerMove)
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("pointerup", onPointerUp)
+      window.removeEventListener("pointercancel", onPointerUp)
+      window.removeEventListener("touchmove", onTouchMove)
+      window.removeEventListener("touchstart", onTouchStart)
+      window.removeEventListener("touchend", onTouchEnd)
+      bg.gl.deleteProgram(bg.program)
+      bg.gl.deleteBuffer(bg.buffer)
+      cloud.gl.deleteProgram(cloud.program)
+      cloud.gl.deleteBuffer(cloud.buffer)
+    }
+  }, [])
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0"
+      style={{ contain: "layout paint" }}
+    >
+      {/* Back: aurora + sky (opaque). */}
+      <canvas
+        ref={bgCanvasRef}
+        className="absolute inset-0 h-full w-full"
+        style={{ display: "block", imageRendering: "auto" }}
+      />
+      {/*
+        Middle: DOM particle. Plus-lighter blends with the background canvas
+        below it. The cloud canvas above will alpha-occlude it where clouds
+        are dense — exactly the "behind the clouds" effect we want.
+      */}
+      <div ref={particleRef} className="aurora-particle absolute left-0 top-0" />
+      {/* Front: clouds with alpha, stacked on top -> occludes the particle. */}
+      <canvas
+        ref={cloudCanvasRef}
+        className="absolute inset-0 h-full w-full"
+        style={{ display: "block", imageRendering: "auto" }}
+      />
+      <style jsx>{`
+        .aurora-particle {
+          width: 520px;
+          height: 520px;
+          will-change: transform, opacity, filter;
+          transform: translate3d(50vw, 50vh, 0) translate(-50%, -50%);
+          background: radial-gradient(
+            circle at center,
+            rgba(210, 230, 255, 0.95) 0%,
+            rgba(120, 175, 255, 0.55) 6%,
+            rgba(60, 120, 230, 0.28) 16%,
+            rgba(30, 70, 180, 0.12) 32%,
+            rgba(20, 50, 140, 0.04) 55%,
+            transparent 72%
+          );
+          mix-blend-mode: plus-lighter;
+          filter: blur(0.5px);
+          opacity: 0.9;
+          transition: opacity 120ms ease-out, filter 120ms ease-out;
+        }
+        .aurora-particle.is-pressed {
+          opacity: 1;
+          filter: blur(0px) brightness(1.35) saturate(1.1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .aurora-particle {
+            transition: none;
+          }
+        }
+      `}</style>
+    </div>
+  )
+}

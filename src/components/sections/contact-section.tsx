@@ -11,7 +11,7 @@ interface ContactSectionProps {
 
 export function ContactSection({ dict, lang }: ContactSectionProps) {
   return (
-    <section id="contact" className="py-20 md:py-32 bg-card/30">
+    <section id="contact" className="py-20 md:py-32">
       <div className="container px-6 md:px-12 xl:px-16">
         <div className="max-w-180 mx-auto">
           <div className="text-center mb-12">

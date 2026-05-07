@@ -50,7 +50,7 @@ function SkillCategory({ title, skills }: SkillCategoryProps) {
 
 export function SkillsSection({ dict }: SkillsSectionProps) {
   return (
-    <section id="skills" className="py-20 md:py-32 bg-card/30">
+    <section id="skills" className="py-20 md:py-32">
       <div className="container px-6 md:px-12 xl:px-16">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           {/* Left column - Title */}

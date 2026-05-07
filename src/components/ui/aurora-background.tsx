@@ -3,81 +3,84 @@
 import { useEffect, useRef } from "react";
 
 const VERT = `
-attribute vec2 aPosition;
+attribute vec2 a_position;
 void main() {
-  gl_Position = vec4(aPosition, 0.0, 1.0);
+  gl_Position = vec4(a_position, 0.0, 1.0);
 }
 `;
 
-const FRAG = `
-precision highp float;
-
-uniform float uTime;
-uniform vec2 uMouse;
-uniform vec2 uResolution;
-uniform vec3 uColor;
-uniform vec3 uBg;
-
+// Noise helpers + warpedFbm for organic cloud shapes.
+const NOISE_LIB = `
 float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
 }
 
-float noise(vec2 p) {
+float vnoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
+  return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
 }
 
 float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
-  for (int i = 0; i < 5; i++) {
-    v += a * noise(p);
-    p *= 2.0;
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = rot * p * 2.02;
     a *= 0.5;
   }
   return v;
 }
 
-void main() {
-  vec2 uv = gl_FragCoord.xy / uResolution.xy;
-  float aspect = uResolution.x / uResolution.y;
-  vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 1.4;
-  vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0) * 1.4;
-
-  float t = uTime * 0.05;
-
-  // Domain-warped fbm — defines the flowing band pattern
-  vec2 q = vec2(fbm(p + t), fbm(p - t + 5.2));
-  vec2 r = vec2(
-    fbm(p + 1.8 * q + vec2(1.7, 9.2) + 0.15 * t),
-    fbm(p + 1.8 * q + vec2(8.3, 2.8) + 0.15 * t)
+float warpedFbm(vec2 p, float t) {
+  vec2 q = vec2(
+    fbm(p + vec2(0.0, t * 0.05)),
+    fbm(p + vec2(5.2, -t * 0.04))
   );
-  float n = fbm(p + 2.0 * r);
+  return fbm(p + 3.5 * q + vec2(1.7, 9.2));
+}
+`;
 
-  // Cursor-driven warp: pulls bands toward pointer
-  float md = length(p - m);
-  float pull = exp(-md * 1.4);
-  n += pull * 0.35 * fbm(p * 2.8 - t * 1.5);
+const FRAG = `
+precision mediump float;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec3 u_bg;
 
-  // Sharp band definition (no fade — relying on tone contrast for subtlety)
-  float band = smoothstep(0.38, 0.62, n);
+${NOISE_LIB}
 
-  // Ambient: barely-perceptible band over background
-  float ambient = band * 0.10;
+void main() {
+  vec2 res = u_resolution;
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = (frag - 0.5 * res) / res.y;
 
-  // Cursor glow: strong cobalt where the pointer is
-  float glow = pull * (0.45 + band * 0.45);
+  float t = u_time * 0.50;
 
-  // Total cobalt presence in this pixel
-  float intensity = clamp(ambient + glow, 0.0, 1.0);
+  float cloudsLow = warpedFbm(uv * 1.1 + vec2(0.0, t * 0.10), u_time * 0.25);
+  float cloudsHi  = warpedFbm(uv * 3.2 + vec2(t * 0.06, -t * 0.05), u_time * 0.45);
 
-  vec3 col = mix(uBg, uColor, intensity);
+  float density = cloudsLow * 0.65 + cloudsHi * 0.35;
+  density = smoothstep(0.30, 0.55, density);
+
+  // Subtle neutral-gray lift on cloud peaks — no accent colour involved.
+  vec3 cloudTone = u_bg + vec3(0.0700, 0.072, 0.074);
+  vec3 col = mix(u_bg, cloudTone, density);
+
+  // Static film grain to break banding.
+  col += (hash(frag) - 0.5) * 0.014;
+
+  // Soft vignette: edges stay close to background.
+  float vig = smoothstep(1.35, 0.40, length(uv));
+  col = mix(col * 0.82, col, vig);
+
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -90,6 +93,7 @@ export function AuroraBackground() {
     if (!canvas) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
 
     const gl = canvas.getContext("webgl", {
       alpha: false,
@@ -121,12 +125,10 @@ export function AuroraBackground() {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
 
-    const aPos = gl.getAttribLocation(program, "aPosition");
-    const uTime = gl.getUniformLocation(program, "uTime");
-    const uMouse = gl.getUniformLocation(program, "uMouse");
-    const uRes = gl.getUniformLocation(program, "uResolution");
-    const uColor = gl.getUniformLocation(program, "uColor");
-    const uBg = gl.getUniformLocation(program, "uBg");
+    const aPos  = gl.getAttribLocation(program, "a_position");
+    const uTime = gl.getUniformLocation(program, "u_time");
+    const uRes  = gl.getUniformLocation(program, "u_resolution");
+    const uBg   = gl.getUniformLocation(program, "u_bg");
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -136,94 +138,59 @@ export function AuroraBackground() {
       gl.STATIC_DRAW
     );
 
+    // Resolve --background from the design system.
     const probe = document.createElement("canvas");
     probe.width = probe.height = 1;
     const probeCtx = probe.getContext("2d");
-
-    const readColorVar = (
-      name: string,
-      fallbackCss: string,
-      fallbackVec: [number, number, number]
-    ): [number, number, number] => {
-      if (!probeCtx) return fallbackVec;
+    const bgVec = ((): [number, number, number] => {
+      if (!probeCtx) return [0.05, 0.08, 0.13];
       try {
-        probeCtx.fillStyle = fallbackCss;
+        probeCtx.fillStyle = "rgb(15, 23, 42)";
         const raw = getComputedStyle(document.documentElement)
-          .getPropertyValue(name)
-          .trim();
+          .getPropertyValue("--background").trim();
         if (raw) probeCtx.fillStyle = raw;
         probeCtx.fillRect(0, 0, 1, 1);
         const px = probeCtx.getImageData(0, 0, 1, 1).data;
-        if (px[0] + px[1] + px[2] > 0) {
+        if (px[0] + px[1] + px[2] > 0)
           return [px[0] / 255, px[1] / 255, px[2] / 255];
-        }
-      } catch {
-        // fall through
-      }
-      return fallbackVec;
-    };
+      } catch { /* fall through */ }
+      return [0.05, 0.08, 0.13];
+    })();
 
-    const colorVec = readColorVar("--primary", "rgb(69, 125, 244)", [0.27, 0.49, 0.95]);
-    const bgVec = readColorVar("--background", "rgb(15, 23, 42)", [0.05, 0.08, 0.13]);
-
-    let mouseX = 0.5;
-    let mouseY = 0.5;
-    let smoothX = 0.5;
-    let smoothY = 0.5;
-
-    const onPointerMove = (e: PointerEvent) => {
-      mouseX = e.clientX / window.innerWidth;
-      mouseY = 1 - e.clientY / window.innerHeight;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (!e.touches.length) return;
-      mouseX = e.touches[0].clientX / window.innerWidth;
-      mouseY = 1 - e.touches[0].clientY / window.innerHeight;
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    // Lower pixel ratio on mobile — clouds don't need full resolution.
+    const dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.0 : 1.5);
 
     let visible = !document.hidden;
-    const onVis = () => {
-      visible = !document.hidden;
-    };
+    const onVis = () => { visible = !document.hidden; };
     document.addEventListener("visibilitychange", onVis);
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const w = Math.floor(canvas.clientWidth * dpr);
+      const h = Math.floor(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        gl.viewport(0, 0, w, h);
+      }
     };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
     resize();
-    window.addEventListener("resize", resize);
 
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     gl.disable(gl.BLEND);
-    gl.clearColor(0, 0, 0, 0);
 
     const start = performance.now();
     let raf = 0;
 
     const renderFrame = (t: number) => {
-      smoothX += (mouseX - smoothX) * 0.05;
-      smoothY += (mouseY - smoothY) * 0.05;
-
       gl.uniform1f(uTime, t);
-      gl.uniform2f(uMouse, smoothX, smoothY);
       gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform3f(uColor, colorVec[0], colorVec[1], colorVec[2]);
       gl.uniform3f(uBg, bgVec[0], bgVec[1], bgVec[2]);
-
-      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
@@ -239,9 +206,7 @@ export function AuroraBackground() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("resize", resize);
+      ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       gl.deleteProgram(program);
       gl.deleteShader(vs);
@@ -254,7 +219,8 @@ export function AuroraBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="fixed inset-0 -z-10 pointer-events-none"
+      className="fixed inset-0 -z-10 h-full w-full pointer-events-none"
+      style={{ display: "block" }}
     />
   );
 }
