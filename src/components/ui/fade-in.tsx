@@ -31,7 +31,7 @@ export function FadeIn({ children, className = "", delay = 0 }: FadeInProps) {
       className={className}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(2rem)",
+        transform: visible ? "none" : "translateY(2rem)",
         transition: `opacity 0.6s ease, transform 0.6s ease`,
         transitionDelay: `${delay}ms`,
       }}

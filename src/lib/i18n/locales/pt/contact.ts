@@ -1,5 +1,5 @@
 export const contact = {
-  title: "Contacto",
+  title: "// Contacto",
   heading: "Vamos conversar!",
   subtitle: "Necessita de aumentar a sua presença online, desenvolver uma app móvel para o seu negócio ou mesmo apenas um café? Adoraria ouví-lo!",
   form: {
@@ -24,11 +24,11 @@ export const contact = {
     error: "Erro ao enviar mensagem. Tente novamente, ou envie diretamente para projects@ricardorato.dev",
   },
   confirmationEmail: {
-    subject: "Recebemos o seu contacto",
+    subject: "Contacto recebido!",
     salutation: "Olá",
-    intro: "Obrigado pelo seu contacto!",
-    message: "Entraremos em contacto brevemente.",
-    signOff: "Com os melhores cumprimentos,",
+    intro: "Obrigado pelo sua mensagem!",
+    message: "Vou dar uma vista de olhos com atenção ao seu pedido e respondo assim que possível.",
+    signOff: "Até já!",
     teamName: "Ricardo Rato",
     privacyLabel: "Política de Privacidade",
   }

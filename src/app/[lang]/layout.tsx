@@ -3,6 +3,7 @@ import { use } from "react";
 import { Inter, JetBrains_Mono, Geist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { cn } from "@/lib/utils";
+import { AuroraBackground } from "@/components/ui/aurora-background";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -91,7 +92,10 @@ export default function LangLayout({
       <head>
         <meta name="apple-mobile-web-app-title" content="dev" />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <AuroraBackground />
+        {children}
+      </body>
       {process.env.NODE_ENV === "production" && <Analytics />}
     </html>
   );

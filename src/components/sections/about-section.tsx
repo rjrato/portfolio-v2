@@ -1,6 +1,5 @@
 "use client";
 
-import { SectionGlow } from "@/components/ui/section-glow";
 import type { Translations } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -15,8 +14,7 @@ export function AboutSection({ dict }: AboutSectionProps) {
       <div className="container px-6 md:px-12 xl:px-16">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           {/* Left column - Title */}
-          <div className="lg:sticky lg:top-32 relative">
-            <SectionGlow />
+          <div className="relative lg:sticky lg:top-32">
             <p className="text-primary font-mono text-sm mb-2">{dict.title}</p>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
               {dict.heading}

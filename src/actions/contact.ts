@@ -17,7 +17,7 @@ const resend = new Resend(process.env.RESEND_API_KEY!)
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY;
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
-export const contactSchema = z.object({
+const contactSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Limited to 50 characters"),
   email: z.email("Invalid email address"),
   service: z.enum([
@@ -93,7 +93,7 @@ export async function submitContact(
     const dict = await getDictionary(result.data.locale)
     const confirmationEmail = dict.contact.confirmationEmail
 
-    await Promise.all([
+    const [notifResult, confirmResult] = await Promise.all([
       // Notification to us
       resend.emails.send({
         from: 'ricardorato.dev <noreply@ricardorato.dev>',
@@ -130,6 +130,9 @@ export async function submitContact(
         },
       }),
     ])
+
+    if (notifResult.error) console.error("Resend notification error:", notifResult.error)
+    if (confirmResult.error) console.error("Resend confirmation error:", confirmResult.error)
 
     return { success: true }
   } catch (error) {

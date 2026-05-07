@@ -1,5 +1,5 @@
 export const services = {
-  section: "// serviços",
+  section: "// Serviços",
   headline: [
     "Serviços claros.",
     "Preços transparentes.",

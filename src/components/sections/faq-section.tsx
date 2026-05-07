@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
-import { SectionGlow } from "@/components/ui/section-glow";
 import { cn } from "@/lib/utils";
 import type { Translations } from "@/lib/i18n/dictionaries";
 
@@ -83,8 +82,7 @@ export function FaqSection({ dict }: FaqSectionProps) {
     <section id="faq" className="py-20 md:py-32">
       <div className="container px-6 md:px-12 xl:px-16">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16 relative">
-          <SectionGlow />
+        <div className="text-center max-w-2xl mx-auto mb-16">
           <p className="text-primary font-mono text-sm mb-2">{dict.section}</p>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
             {dict.headline}

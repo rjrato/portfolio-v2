@@ -1,6 +1,6 @@
 export const faq = {
-  section: "perguntas frequentes",
-  headline: "Perguntas Frequentes",
+  section: "// Perguntas Frequentes",
+  headline: "FAQ",
   subheadline: "Tudo o que precisa de saber antes de entrar em contacto.",
   categories: {
     services: "Serviços e Preços",
@@ -36,7 +36,7 @@ export const faq = {
       id: "international-clients",
       category: "services",
       question: "Trabalha com clientes internacionais?",
-      answer: "Sim. Trabalho remotamente e posso apoiar tanto clientes portugueses como internacionais, dependendo do âmbito do projeto e das necessidades de comunicação.",
+      answer: "Sim. Trabalho remotamente e posso apoiar clientes em qualquer parte do globo.",
     },
     {
       id: "maintenance-after-launch",
@@ -49,7 +49,7 @@ export const faq = {
       id: "hosting-included",
       category: "maintenance",
       question: "O alojamento está incluído no preço do projeto do website?",
-      answer: "Não. O projeto do website cobre o design, desenvolvimento, configuração e lançamento. O alojamento (hosting), o registo do domínio e o suporte contínuo são faturados separadamente.",
+      answer: "Não. O projeto do website inclui apenas o design, desenvolvimento, configuração e lançamento. O alojamento (hosting), o registo do domínio e o suporte contínuo são cobrados à parte. Mesmo sem um plano de manutenção, existirão sempre custos recorrentes com o alojamento e a renovação anual do domínio, num total de 10€ por mês.",
     },
     {
       id: "maintenance-plan-needed",

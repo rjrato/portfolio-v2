@@ -1,8 +1,8 @@
 export const hero = {
-    greeting: "Olá, sou o ",
+    greeting: "// Hi, I am ",
     name: "Ricardo Rato",
-    title: "Engenheiro de Software Full Stack",
-    subtitle: "Consultoria e implementação de IA | Optimização de sistemas e soluções personalizadas | Movido pela curiosidade, pelo sol e por café.",
-    cta: "Vamos conversar",
-    resume: "Ver Currículo",
+    title: "Full Stack Software Engineer",
+    subtitle: "AI consulting and implementation | System optimization and custom solutions | Fueled by curiosity, sunshine, and coffee.",
+    cta: "Let's talk",
+    resume: "View Resume",
   }

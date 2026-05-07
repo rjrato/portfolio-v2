@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ExternalLink, Folder, ImageIcon } from "lucide-react";
 import { GitHubIcon } from "@/components/ui/social-links";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -57,7 +56,7 @@ export function ProjectCard({ project, dict }: ProjectCardProps) {
         </div>
 
         {/* Image / animation zone */}
-        <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-dashed border-border bg-card">
+        <div className="w-full rounded-lg overflow-hidden border border-solid border-border bg-card flex items-center justify-center min-h-16">
           {project.image ? (
             project.image.endsWith(".mp4") || project.image.endsWith(".webm") ? (
               <video
@@ -66,19 +65,18 @@ export function ProjectCard({ project, dict }: ProjectCardProps) {
                 loop
                 muted
                 playsInline
-                className="w-full h-full object-contain"
+                className="w-full h-auto scale-[1.02]"
               />
             ) : (
-              <Image
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={project.image}
                 alt={project.title}
-                fill
-                unoptimized
-                className="object-contain"
+                className="w-full h-auto scale-[1.01]"
               />
             )
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground/40">
+            <div className="w-full aspect-video flex flex-col items-center justify-center gap-2 text-muted-foreground/40">
               <ImageIcon className="h-10 w-10" />
               <span className="text-sm font-mono">preview</span>
             </div>

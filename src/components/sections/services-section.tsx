@@ -3,7 +3,6 @@
 import { Globe, Code2, Smartphone, Sparkles, Check, Clock, Wallet, ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SectionGlow } from "@/components/ui/section-glow";
 import type { Translations } from "@/lib/i18n/dictionaries";
 
 interface ServicesSectionProps {
@@ -105,8 +104,7 @@ export function ServicesSection({ dict }: ServicesSectionProps) {
     <section id="services" className="py-20 md:py-32 bg-card/30">
       <div className="container px-6 md:px-12 xl:px-16">
         {/* Header */}
-        <div className="text-center mb-16 relative">
-          <SectionGlow />
+        <div className="text-center mb-16">
           <p className="text-primary font-mono text-sm mb-2">{dict.section}</p>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 leading-tight">
             {dict.headline.map((line) => (

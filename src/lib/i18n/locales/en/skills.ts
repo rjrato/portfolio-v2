@@ -1,12 +1,12 @@
 export const skills = {
-    title: "Competências",
-    heading: "Ferramentas que tenho usado",
-    subheading: "e o que tenho aprendido!",
+    title: "// Skills",
+    heading: "Tools I have used",
+    subheading: "and what I've been learning!",
     categories: {
-      languages: "Linguagens",
+      languages: "Languages",
       frontend: "Frontend",
       backend: "Backend",
-      tools: "Ferramentas & DevOps",
-      emerging: "Tecnologias Emergentes",
+      tools: "Tools & DevOps",
+      emerging: "Emerging Technologies",
     },
 }

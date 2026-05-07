@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { WordmarkLogo } from "@/components/ui/wordmark-logo";
+import { SocialLinks } from "@/components/ui/social-links";
 import type { Translations } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -21,6 +23,7 @@ export function Header({ dict, lang }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -40,24 +43,44 @@ export function Header({ dict, lang }: HeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-      setIsMobileMenuOpen(false);
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
     }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [isMobileMenuOpen]);
+
+  const scrollToSection = (sectionId: string) => {
+    setIsMobileMenuOpen(false);
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    });
   };
 
   const pathname = usePathname();
 
   return (
+    <>
     <header
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isScrolled
+        isScrolled && !isMobileMenuOpen
           ? "bg-background/80 backdrop-blur-md border-b border-border"
           : "bg-transparent",
-        isVisible ? "translate-y-0" : "-translate-y-full"
+        isVisible || isMobileMenuOpen ? "translate-y-0" : "-translate-y-full"
       )}
     >
       <nav className="container px-6 md:px-12 xl:px-16">
@@ -69,10 +92,11 @@ export function Header({ dict, lang }: HeaderProps) {
             aria-label="ricardorato.dev"
             onClick={(e) => {
               e.preventDefault();
+              setIsMobileMenuOpen(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            <WordmarkLogo className="h-8" />
+            <WordmarkLogo className="h-6" />
           </a>
 
           {/* Desktop Navigation */}
@@ -88,9 +112,10 @@ export function Header({ dict, lang }: HeaderProps) {
             ))}
           </div>
 
-          {/* Language Switcher & Mobile Menu */}
+          {/* Right cluster */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 border border-border rounded-md px-2 py-1.5 font-mono text-xs">
+            {/* Language Switcher — desktop only */}
+            <div className="hidden md:flex items-center gap-1 border border-border rounded-md px-2 py-1.5 font-mono text-xs">
               <Link
                 href={pathname.replace(`/${lang}`, "/pt")}
                 className={cn(
@@ -120,8 +145,10 @@ export function Header({ dict, lang }: HeaderProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden h-9 w-9"
+              className="md:hidden h-10 w-10 relative z-10"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" />
@@ -132,24 +159,72 @@ export function Header({ dict, lang }: HeaderProps) {
             </Button>
           </div>
         </div>
+      </nav>
 
-        {/* Mobile Navigation */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="flex flex-col gap-1">
-              {navItems.map((item) => (
+    </header>
+
+    {/* Mobile Fullscreen Menu — rendered at body level to escape header's transform-induced containing block */}
+    {mounted && isMobileMenuOpen &&
+      createPortal(
+        <div
+          id="mobile-menu"
+          className="md:hidden fixed inset-0 z-40 w-screen h-dvh bg-background/95 backdrop-blur-2xl animate-in fade-in duration-300 overflow-y-auto overflow-x-hidden"
+        >
+          <div className="flex flex-col items-center justify-center min-h-full w-full gap-10 px-6 pt-20 pb-12">
+            <nav className="flex flex-col items-center gap-6">
+              {navItems.map((item, i) => (
                 <button
                   key={item}
                   onClick={() => scrollToSection(item)}
-                  className="px-4 py-3 text-left text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-md transition-colors"
+                  className="text-2xl font-light tracking-tight text-foreground/90 hover:text-primary transition-colors animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both"
+                  style={{ animationDelay: `${100 + i * 60}ms` }}
                 >
                   {dict.nav[item]}
                 </button>
               ))}
+            </nav>
+
+            <div
+              className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both"
+              style={{ animationDelay: `${100 + navItems.length * 60}ms` }}
+            >
+              <SocialLinks iconSize="lg" />
+            </div>
+
+            <div
+              className="flex items-center gap-1 border border-border rounded-md px-3 py-2 font-mono text-sm animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both"
+              style={{ animationDelay: `${160 + navItems.length * 60}ms` }}
+            >
+              <Link
+                href={pathname.replace(`/${lang}`, "/pt")}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={cn(
+                  "px-2 transition-colors",
+                  lang === "pt"
+                    ? "text-foreground font-bold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                PT
+              </Link>
+              <span className="text-muted-foreground">/</span>
+              <Link
+                href={pathname.replace(`/${lang}`, "/en")}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={cn(
+                  "px-2 transition-colors",
+                  lang === "en"
+                    ? "text-foreground font-bold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                EN
+              </Link>
             </div>
           </div>
-        )}
-      </nav>
-    </header>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }

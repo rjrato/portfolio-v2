@@ -1,5 +1,5 @@
 export const footer = {
-    rights: "Todos os direitos reservados.",
-    madeWith: "Feito com",
-    and: "e",
+    rights: "All rights reserved.",
+    madeWith: "Made with",
+    and: "and",
 }

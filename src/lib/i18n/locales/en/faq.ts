@@ -12,7 +12,7 @@ export const faq = {
       id: "fixed-vs-hourly",
       category: "services",
       question: "Do you work with fixed prices or hourly rates?",
-      answer: "For clearly defined work, I usually recommend project-based pricing. For ongoing, evolving, or less defined work, hourly or monthly retainers may be a better fit.",
+      answer: "For clearly defined work, I usually recommend project-based pricing. For ongoing, evolving, or less defined work, monthly retainers or hourly rates may be a better fit.",
     },
     {
       id: "final-prices",
@@ -30,13 +30,13 @@ export const faq = {
       id: "discovery-phase",
       category: "services",
       question: "Can you help define the product before development starts?",
-      answer: "Yes. If the scope is not yet clear, I can start with a short discovery phase to define requirements, technical direction, and delivery priorities before implementation.",
+      answer: "Yes. If the scope is not yet clear, we can start with a short discovery phase to define requirements, technical direction, and delivery priorities before implementation.",
     },
     {
       id: "international-clients",
       category: "services",
       question: "Do you work with international clients?",
-      answer: "Yes. I work remotely and can support both Portuguese and international clients, depending on the project scope and communication needs.",
+      answer: "Yes. I work remotely and can support clients anywhere in the world.",
     },
     {
       id: "maintenance-after-launch",
@@ -49,7 +49,7 @@ export const faq = {
       id: "hosting-included",
       category: "maintenance",
       question: "Is hosting included in the website project price?",
-      answer: "No. The website project covers design, development, setup, and launch. Hosting, domain registration, and ongoing support are billed separately.",
+      answer: "No. The website project only covers design, development, setup, and launch. Hosting, domain registration, and ongoing support are billed separately. Even without a maintenance plan, there will always be recurring costs for hosting and annual domain renewal, totaling 10€ per month.",
     },
     {
       id: "maintenance-plan-needed",
@@ -79,7 +79,7 @@ export const faq = {
       id: "content-changes-included",
       category: "maintenance",
       question: "Are content changes included in every plan?",
-      answer: "No. Content changes are only included in selected plans. Infrastructure-only and basic care plans do not include ongoing content edits unless agreed separately.",
+      answer: "No. Content changes are only included in selected plans. Simple infrastructure or basic maintenance plans do not include ongoing content edits unless agreed separately.",
     },
     {
       id: "what-counts-as-small-update",
@@ -97,7 +97,7 @@ export const faq = {
       id: "hours-rollover",
       category: "maintenance",
       question: "Do unused monthly update hours roll over?",
-      answer: "By default, no. Monthly included time is reserved for that billing period unless a different agreement is explicitly made.",
+      answer: "Usually, no. The included monthly time is reserved for that billing period unless a different agreement is explicitly made.",
     },
     {
       id: "ownership",

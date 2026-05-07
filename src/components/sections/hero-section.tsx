@@ -3,7 +3,6 @@
 import { ArrowDown, FileText, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SocialLinks } from "../ui/social-links";
-import { SectionGlow } from "@/components/ui/section-glow";
 import type { Translations } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -29,8 +28,6 @@ export function HeroSection({ dict }: HeroSectionProps) {
 
   return (
     <section className="min-h-screen flex flex-col justify-center relative overflow-hidden">
-      <SectionGlow />
-      
       <div className="container px-6 md:px-12 xl:px-16 py-20 md:py-0">
         <div className="max-w-4xl mx-auto text-center">
           {/* Greeting */}

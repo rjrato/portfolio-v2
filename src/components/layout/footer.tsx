@@ -13,14 +13,14 @@ export function Footer({ dict }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="py-12 border-t border-border bg-card/30">
+    <footer className="py-12 border-border bg-card/30">
       <div className="container px-6 md:px-12 xl:px-16">
         <div className="flex flex-col items-center gap-6">
           {/* Wordmark */}
-          <WordmarkLogo className="h-24" />
+          <WordmarkLogo className="h-12 sm:h-16 md:h-20 lg:h-24 max-w-full" />
 
           {/* Social Links */}
-          <SocialLinks iconSize="sm" />
+          <SocialLinks iconSize="md" />
 
           {/* Made with */}
           <p className="text-sm text-muted-foreground flex items-center gap-1 flex-wrap justify-center">

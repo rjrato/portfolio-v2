@@ -1,8 +1,8 @@
 export const nav = {
-    about: "Sobre",
-    skills: "Competências",
-    projects: "Projetos",
-    services: "Serviços",
+    about: "About",
+    skills: "Skills",
+    projects: "Projects",
+    services: "Services",
     faq: "FAQ",
-    contact: "Contacto",
+    contact: "Contact",
 }

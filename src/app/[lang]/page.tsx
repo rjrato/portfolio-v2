@@ -20,7 +20,7 @@ export default async function HomePage({
   const dict = await getDictionary(lang as Locale);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Header dict={dict} lang={lang as Locale} />
       <main>
         <FadeIn>

@@ -24,12 +24,12 @@ export const contact = {
     error: "Error sending message. Please try again, or send directly to projects@ricardorato.dev",
   },
   confirmationEmail: {
-    subject: "We received your message",
+    subject: "Contact received!",
     salutation: "Hello",
-    intro: "Thank you for reaching out!",
-    message: "We'll get back to you shortly.",
-    signOff: "Best regards,",
+    intro: "Thank you for your message!",
+    message: "I will carefully review your request and get back to you as soon as possible.",
+    signOff: "See you soon!",
     teamName: "Ricardo Rato",
     privacyLabel: "Privacy Policy",
-  },
+  }
 };

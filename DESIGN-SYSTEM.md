@@ -169,20 +169,28 @@ O header usa o SVG `public/wordmark-ricardorato-white.svg`:
 </div>
 ```
 
-### SectionGlow
+### AuroraBackground
 
-Círculo de luz difusa (600×600px, blur 100px, primary com 12% opacidade) centrado no elemento pai. Presente em **todas as secções** — Hero, About, Skills, Projects, Contact — posicionado antes do título da secção. O pai precisa de `relative` para o `absolute` funcionar.
+Fundo interactivo global. Fragment shader WebGL num `<canvas>` `fixed inset-0 -z-10 pointer-events-none`, montado uma única vez no `[lang]/layout.tsx` dentro do `<body>`, antes do `{children}`. Renderiza uma aurora/nébula muito subtil (~6–10% de opacidade) na cor `--primary` que reage à posição do rato/touch — convergindo levemente para o cursor com um *domain warp* baseado em fbm noise.
+
+**Características:**
+- Cor lida em runtime de `--primary` via canvas probe (adapta-se se o token mudar)
+- DPR limitado a 1.5; `powerPreference: "low-power"`
+- Pausa quando `document.hidden`
+- Respeita `prefers-reduced-motion` (render único, sem RAF loop)
+- `aria-hidden`, sem captura de pointer events
 
 ```tsx
-import { SectionGlow } from "@/components/ui/section-glow"
+// src/app/[lang]/layout.tsx
+import { AuroraBackground } from "@/components/ui/aurora-background"
 
-<div className="relative">
-  <SectionGlow />
-  <p className="text-primary font-mono text-sm mb-2">{dict.title}</p>
-  <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">{dict.heading}</h2>
-  <div className="w-20 h-1 bg-primary rounded-full" />
-</div>
+<body className="font-sans antialiased">
+  <AuroraBackground />
+  {children}
+</body>
 ```
+
+> **Importante:** o wrapper de página em `[lang]/page.tsx` não pode ter `bg-background` (taparia o canvas). O fundo sólido é fornecido pelo `<html className="bg-background">` no layout — o canvas pinta por cima. Secções com `bg-card/30` continuam a funcionar (translúcidas sobre a aurora).
 
 ### Blockquote (About)
 
