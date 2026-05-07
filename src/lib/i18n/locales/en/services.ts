@@ -110,11 +110,11 @@ export const services = {
     headline: "Need a website, app, or AI feature built with clarity from day one?",
     description: "If you already have an idea, I can help turn it into a practical product with a defined scope, realistic pricing, and a modern technology stack.",
     primary_button: {
-      label: "Book a Discovery Call",
+      label: "Book Call",
       action: "contact"
     },
     secondary_button: {
-      label: "Request a Project Quote",
+      label: "Request a Quote",
       action: "quote"
     }
   }

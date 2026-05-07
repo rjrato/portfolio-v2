@@ -110,11 +110,11 @@ export const services = {
     headline: "Precisa de um website, app ou funcionalidade de IA criada com clareza desde o primeiro dia?",
     description: "Se já tem uma ideia, posso ajudar a transformá-la num produto prático com um âmbito definido, preços realistas e uma stack tecnológica moderna.",
     primary_button: {
-      label: "Agendar Reunião de Discovery",
+      label: "Agendar Reunião",
       action: "contact"
     },
     secondary_button: {
-      label: "Solicitar Orçamento para Projeto",
+      label: "Solicitar Orçamento",
       action: "quote"
     }
   }
