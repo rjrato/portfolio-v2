@@ -12,9 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import type { Translations } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/config";
 
 interface ContactFormProps {
   dict: Translations["contact"];
+  lang: Locale;
 }
 
 const TURNSTILE_SITE_KEY =
@@ -22,7 +24,7 @@ const TURNSTILE_SITE_KEY =
 
 const initialState: ContactFormState = {};
 
-export function ContactForm({ dict }: ContactFormProps) {
+export function ContactForm({ dict, lang }: ContactFormProps) {
   const [state, action, isPending] = useActionState(submitContact, initialState);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [service, setService] = useState<string>("");
@@ -40,7 +42,7 @@ export function ContactForm({ dict }: ContactFormProps) {
 
   return (
     <form action={action} className="space-y-6">
-      {/* Turnstile token — campo oculto para enviar via formData */}
+      <input type="hidden" name="locale" value={lang} />
       <input type="hidden" name="turnstileToken" value={turnstileToken ?? ""} />
 
       {/* Service — Select controlado com campo oculto */}

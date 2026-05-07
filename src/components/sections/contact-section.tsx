@@ -10,11 +10,11 @@ interface ContactSectionProps {
   lang: Locale;
 }
 
-export function ContactSection({ dict }: ContactSectionProps) {
+export function ContactSection({ dict, lang }: ContactSectionProps) {
   return (
     <section id="contact" className="py-20 md:py-32 bg-card/30">
       <div className="container px-6 md:px-12 xl:px-16">
-        <div className="max-w-[720px] mx-auto">
+        <div className="max-w-180 mx-auto">
           <div className="text-center mb-12 relative">
             <SectionGlow />
             <p className="text-primary font-mono text-sm mb-2">
@@ -32,7 +32,7 @@ export function ContactSection({ dict }: ContactSectionProps) {
           </div>
 
           <div className="bg-card/30 border border-border rounded-xl p-6 md:p-8">
-            <ContactForm dict={dict} />
+            <ContactForm dict={dict} lang={lang} />
           </div>
         </div>
       </div>
