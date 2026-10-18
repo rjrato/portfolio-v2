@@ -33,6 +33,7 @@ export const projects: Project[] = [
     id: "eatease",
     title: "Eatease",
     stack: ["React", "TypeScript", "Next.js", "Supabase", "Vercel"],
+    liveUrl: "https://eatease.eu",
     image: "/eatease.webp"
   },
   {
