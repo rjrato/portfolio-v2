@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import type { Project } from "@/lib/data/projects";
 import type { Translations } from "@/lib/i18n/dictionaries";
 
+type ProjectId = keyof Translations["projects"]["descriptions"];
+
 interface ProjectCardProps {
   project: Project;
   dict: Translations["projects"];
@@ -51,7 +53,7 @@ export function ProjectCard({ project, dict }: ProjectCardProps) {
             {project.title}
           </h3>
           <p className="text-muted-foreground text-base leading-relaxed">
-            {project.description}
+            {dict.descriptions[project.id as ProjectId]}
           </p>
         </div>
 
