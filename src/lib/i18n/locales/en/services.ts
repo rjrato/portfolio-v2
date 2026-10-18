@@ -22,7 +22,7 @@ export const services = {
         "Analytics and third-party integrations, if needed"
       ],
       starting_price: "From 300 €",
-      typical_range: "900 € – 2,500 €+",
+      typical_range: "300 € – 2,500 €+",
       typical_timeline: "1–3 weeks",
       pricing_note: "Ideal for simple business websites, campaign pages, and product landing pages."
     },
