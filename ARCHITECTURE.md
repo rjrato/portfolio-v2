@@ -8,7 +8,7 @@
 
 ## 1. Project Overview
 
-Personal portfolio website to showcase software engineering services and past work, and to capture client leads via a contact form.
+Personal portfolio website (single landing page) to showcase software engineering services and past work, and to capture client leads via a contact form.
 
 **Target audience:** Potential clients looking for software development services (landing pages, web apps, mobile apps, AI features).
 
@@ -24,248 +24,239 @@ Personal portfolio website to showcase software engineering services and past wo
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Framework | Next.js 15 (App Router) | TypeScript strict mode |
+| Framework | Next.js 16 (App Router) | React 19, `proxy.ts` instead of `middleware.ts` |
 | Language | TypeScript | Strict mode enabled |
-| Styling | Tailwind CSS v4 | Utility-first, semantic tokens only |
-| UI Components | shadcn/ui | Copied into `components/ui/`, fully owned |
-| Database | Supabase (PostgreSQL) | Contacts table only |
-| ORM | Drizzle ORM | Schema, migrations, and type-safe queries |
-| Validation | Zod | Server Actions and form validation |
-| Email | Resend | Confirmation to sender + notification to owner |
+| Styling | Tailwind CSS v4 | Configured in `globals.css` (no `tailwind.config.ts`), semantic tokens only |
+| UI Components | shadcn/ui (Radix) | Copied into `components/ui/`, fully owned |
+| Database | Supabase (PostgreSQL) | `contacts` table only |
+| ORM | Drizzle ORM (`postgres-js` driver) | Schema, migrations, and type-safe queries |
+| Validation | Zod v4 | Server Actions |
+| Email | Resend (hosted templates) | Notification to owner + confirmation to sender |
 | Bot protection | Cloudflare Turnstile | Contact form only |
-| Deployment | Vercel | Edge-compatible, automatic preview deployments |
-| i18n | Custom (Next.js middleware) | PT-PT and EN locales |
+| Analytics | Vercel Analytics | Rendered in production only |
+| Deployment | Vercel | Automatic preview deployments |
+| i18n | Custom (URL segment + `proxy.ts`) | `pt` (PT-PT) and `en` locales |
 
 ---
 
 ## 3. Folder Structure
 
 ```
-portfolio/
-├── public/                              # Static assets (never inside src/)
-│   ├── wordmark-ricardorato-white.svg   # Wordmark logo (white letters + primary brackets)
-│   └── favicon.ico
+portfolio-v2/
+├── public/                              # Static assets (project images/videos, icons, logos)
 ├── src/
 │   ├── app/
-│   │   ├── globals.css                  # Design tokens, Tailwind config, container utility
+│   │   ├── layout.tsx                   # Minimal root layout — imports globals.css, returns children
+│   │   ├── globals.css                  # Design tokens, Tailwind v4 theme, container utility
+│   │   ├── icon.png / icon.svg / apple-icon.png / favicon.ico / manifest.json
 │   │   └── [lang]/                      # Dynamic locale segment (pt, en)
-│   │       ├── layout.tsx               # Root layout with font, theme, metadata
-│   │       ├── page.tsx                 # Landing page — composes all scroll sections
-│   │       ├── api/contact/route.ts     # (optional) contact API route
-│   │       ├── privacy-policy/          # (future) standalone page
-│   │       └── cookie-policy/           # (future) standalone page
+│   │       ├── layout.tsx               # Owns <html>/<body>: fonts, metadata, viewport, AuroraBackground, Analytics
+│   │       └── page.tsx                 # Landing page — composes all scroll sections
 │   ├── components/
 │   │   ├── ui/                          # Primitives — stateless, reusable anywhere
-│   │   │   ├── button.tsx
-│   │   │   ├── input.tsx
-│   │   │   ├── textarea.tsx
-│   │   │   ├── select.tsx
-│   │   │   ├── badge.tsx
-│   │   │   ├── card.tsx
-│   │   │   ├── social-links.tsx
+│   │   │   ├── aurora-background.tsx    # Global WebGL background
+│   │   │   ├── badge.tsx, button.tsx, card.tsx, input.tsx, label.tsx,
+│   │   │   │   select.tsx, spinner.tsx, textarea.tsx, toast.tsx, toaster.tsx
+│   │   │   ├── fade-in.tsx              # Scroll-triggered fade wrapper
 │   │   │   ├── skill-icon.tsx
-│   │   │   └── turnstile-widget.tsx
+│   │   │   ├── social-links.tsx         # Also exports GitHubIcon / LinkedInIcon
+│   │   │   ├── turnstile-widget.tsx
+│   │   │   └── wordmark-logo.tsx        # Inline SVG wordmark
 │   │   ├── sections/                    # Scroll sections of the landing page
 │   │   │   ├── hero-section.tsx
 │   │   │   ├── about-section.tsx
 │   │   │   ├── skills-section.tsx
 │   │   │   ├── projects-section.tsx
 │   │   │   ├── project-card.tsx
+│   │   │   ├── services-section.tsx
+│   │   │   ├── faq-section.tsx
 │   │   │   ├── contact-section.tsx
-│   │   │   └── contact-form.tsx         # Owns Zod schema + Server Action call
-│   │   └── layout/                      # Structural chrome
-│   │       ├── header.tsx
-│   │       └── footer.tsx
+│   │   │   └── contact-form.tsx         # Calls the submitContact Server Action via useActionState
+│   │   ├── layout/                      # Structural chrome
+│   │   │   ├── header.tsx
+│   │   │   └── footer.tsx
+│   │   └── theme-provider.tsx           # next-themes wrapper (currently not mounted)
 │   ├── lib/
 │   │   ├── i18n/
-│   │   │   ├── config.ts           # locales array, defaultLocale, Locale type
-│   │   │   ├── dictionaries.ts     # getDictionary(lang) — dynamic import
+│   │   │   ├── config.ts                # locales, defaultLocale, Locale type, isValidLocale()
+│   │   │   ├── dictionaries.ts          # getDictionary(lang) — dynamic import; Translations type
 │   │   │   └── locales/
-│   │   │       ├── pt/             # PT-PT i18n dictionaries
-│   │   │       └── en/             # EN i18n dictionaries
+│   │   │       ├── pt/                  # PT-PT dictionaries (one file per section + index.ts)
+│   │   │       └── en/                  # EN dictionaries (same keys)
 │   │   ├── data/
-│   │   │   └── projects.ts         # Static project definitions (source of truth)
+│   │   │   ├── projects.ts              # Static project definitions
+│   │   │   ├── skills.ts                # Static skills, grouped by category
+│   │   │   └── social.ts                # Social links + resume URL
 │   │   ├── supabase/
-│   │   │   ├── client.ts           # Browser Supabase client
-│   │   │   └── server.ts           # Server Supabase client (uses cookies)
-│   │   └── utils.ts                # Shared utility functions (cn, formatDate, etc.)
-│   │   └── proxy.ts                # Supabase helper
+│   │   │   └── server.ts                # Server Supabase client (anon key)
+│   │   ├── client.ts                    # Browser Supabase client (publishable key)
+│   │   ├── server.ts                    # Server Supabase client (publishable key)
+│   │   ├── proxy.ts                     # updateSession() — Supabase session refresh helper
+│   │   └── utils.ts                     # cn()
 │   ├── db/
 │   │   ├── schema/
-│   │   │   ├── index.ts            # Re-exports all schemas
-│   │   │   └── contacts.ts         # contacts table definition
-│   │   ├── migrations/             # Auto-generated by drizzle-kit
-│   │   └── index.ts                # drizzle(client, { schema }) export
+│   │   │   ├── index.ts                 # Re-exports all schemas
+│   │   │   └── contacts.ts              # contacts table definition
+│   │   ├── migrations/                  # Auto-generated by drizzle-kit
+│   │   └── index.ts                     # drizzle(postgres(DATABASE_URL), { schema })
 │   ├── actions/
-│   │   └── contact.ts              # submitContact Server Action
+│   │   └── contact.ts                   # submitContact Server Action
 │   ├── hooks/
-│   │   └── use-contact-form.ts     # Client-side form state (useActionState)
-│   ├── types/
-│   │   ├── project.ts              # Project type (inferred from projects.ts)
-│   │   └── contact.ts              # ContactFormData, ContactState types
-│   └── proxy.ts                    # i18n locale detection and redirect
+│   │   ├── use-mobile.ts                # shadcn helper (currently unused)
+│   │   └── use-toast.ts                 # shadcn toast store (currently unused)
+│   ├── templates/
+│   │   └── emails/                      # Reference copies of the Resend hosted templates
+│   └── proxy.ts                         # Request proxy: Supabase session refresh + locale redirect
 ├── drizzle.config.ts
-├── next.config.ts
-├── tailwind.config.ts
-├── tsconfig.json
-└── .env.local
+├── next.config.ts                       # Security headers (CSP)
+├── components.json                      # shadcn/ui config
+├── postcss.config.mjs
+├── eslint.config.mjs
+└── tsconfig.json
 ```
 
 ---
 
 ## 4. Routing & i18n
 
-All routes are nested under `[lang]` to support PT-PT and EN locales.
+The site is a single page. All content lives under the `[lang]` segment and the sections are reached by in-page anchors (`#about`, `#skills`, `#projects`, `#services`, `#faq`, `#contact`).
 
 ```
-/pt        → Home (PT)
-/en        → Home (EN)
-/pt/projects
-/en/projects
-/pt/contact
-/en/contact
+/pt   → Landing page (PT)
+/en   → Landing page (EN)
 ```
 
-**Locale detection** is handled in `src/middleware.ts`. The middleware reads the `Accept-Language` header and redirects root `/` to the appropriate locale. `defaultLocale` is `pt`.
+The root `src/app/layout.tsx` is intentionally minimal (it only imports `globals.css` and returns `children`), because `[lang]/layout.tsx` owns the `<html>` and `<body>` elements.
 
-**Dictionaries** live in `src/lib/i18n/locales/` as TypeScript files (not JSON) for type safety. The `getDictionary(lang)` function in `src/lib/i18n/dictionaries.ts` uses dynamic `import()` and is called only in Server Components.
+**Proxy** (`src/proxy.ts`). Next.js 16 renamed Middleware to Proxy; the file exports a `proxy` function. It runs two steps in sequence:
+1. `updateSession()` from `src/lib/proxy.ts` refreshes the Supabase session cookies.
+2. If the path has no locale prefix, it redirects to `/${defaultLocale}${pathname}`. There is no `Accept-Language` detection.
+
+The matcher skips `_next`, `api`, `manifest.json`, `favicon.ico`, `images`, `icons` and static media files (`webp`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `mp4`, `webm`, `ico`).
 
 ```typescript
 // src/lib/i18n/config.ts
-export const locales = ['pt', 'en'] as const
-export type Locale = (typeof locales)[number]
-export const defaultLocale: Locale = 'pt'
+export const locales = ["pt", "en"] as const;
+export type Locale = (typeof locales)[number];
+export const defaultLocale: Locale = "en";
 ```
 
-**Rule:** Dictionary keys must be identical across all locale files. TypeScript will catch mismatches if you export a shared `Dictionary` type from `config.ts`.
+**Dictionaries** live in `src/lib/i18n/locales/{pt,en}/` as TypeScript files (not JSON), one file per section (`nav`, `language`, `hero`, `about`, `skills`, `projects`, `services`, `faq`, `contact`, `footer`) combined in `index.ts`. `getDictionary(lang)` in `src/lib/i18n/dictionaries.ts` uses dynamic `import()` and is called only in Server Components (and in the Server Action, for the confirmation email copy). Unknown locales fall back to `pt`.
+
+**Rule:** Dictionary keys must be identical across all locales. The shared `Translations` type is inferred from the PT locale (`typeof pt`), and components type their props with it (e.g. `Translations["contact"]`).
+
+**Locale switching:** the header language switcher replaces the `/${lang}` prefix in the current pathname. The locale is always in the URL — never in state or `localStorage`.
 
 ---
 
-## 5. Data — Projects
+## 5. Static Data — Projects, Skills, Social
 
-Projects are defined statically in `src/lib/data/projects.ts`. No database involvement. To add or remove a project, edit this file directly.
+Projects, skills and social links are static TypeScript files in `src/lib/data/`. No database involvement — edit the files directly.
 
 ```typescript
-// src/types/project.ts
-export type Project = {
-  id: string          // Slug — unique, lowercase, hyphenated (e.g. "greenlink")
-  title: string
-  description: string
-  stack: string[]
-  liveUrl?: string
-  repoUrl?: string
-  featured?: boolean  // Controls appearance in the homepage preview
-}
-
 // src/lib/data/projects.ts
-import type { Project } from '@/types/project'
+export interface Project {
+  id: string;          // Slug — unique, lowercase, hyphenated (e.g. "greenlink")
+  title: string;
+  stack: string[];
+  githubUrl?: string;
+  liveUrl?: string;
+  image?: string;      // Path in /public — .webp/.png/.jpg image, or .mp4/.webm video
+}
 
 export const projects: Project[] = [
   {
     id: "greenlink",
     title: "Greenlink",
-    description: "...",
     stack: ["React", "TypeScript", "Next.js", "Supabase", "Vercel"],
     liveUrl: "https://greenlink.pt",
-    featured: true,
+    image: "/greenlink.webp",
   },
-]
+  // ...
+];
 ```
 
+**Project descriptions are translated**, so they live in the dictionaries (`src/lib/i18n/locales/{pt,en}/projects.ts`, under `descriptions`), keyed by the project `id`. To add a project: add the entry to `projects.ts` and a description with the same key in both locales. To remove one, delete both.
+
 **Why slugs instead of numeric IDs:** Sequential numbers break when items are removed or reordered. Slugs are stable, human-readable, and URL-safe.
+
+**Skills** (`skills.ts`) have `name`, `icon` (a key resolved by `SkillIcon`) and `category` (`languages | frontend | backend | tools | emerging`). Category labels come from the dictionary.
+
+**Social links** (`social.ts`) power `SocialLinks` (GitHub, LinkedIn, Email). The resume link comes from `NEXT_PUBLIC_RESUME`.
 
 ---
 
 ## 6. Database — Contacts Only
 
-The only table in the database is `contacts`. Projects are static and do not require a database.
+The only table in the database is `contacts`.
 
 ```typescript
 // src/db/schema/contacts.ts
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-export const contacts = pgTable('contacts', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull(),
-  service: text('service').notNull(),   // Selected service interest
-  message: text('message').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-})
+export const contacts = pgTable("contacts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  service: text("service").notNull(),   // Selected service of interest
+  message: text("message").notNull(),
+  locale: text("locale").default("en"), // Locale the form was submitted from
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type Contact = typeof contacts.$inferSelect;
+export type NewContact = typeof contacts.$inferInsert;
 ```
 
-**Migrations** are managed by Drizzle Kit (`drizzle-kit generate` + `drizzle-kit migrate`). Never modify the Supabase schema via the Dashboard — all changes go through Drizzle schema files so the Git history is the source of truth.
+**Migrations** live in `src/db/migrations/` (`0000` creates the table, `0001` adds `locale`) and are managed by Drizzle Kit:
+
+```bash
+npx drizzle-kit generate   # Generate SQL migration from schema
+npx drizzle-kit migrate    # Apply pending migrations to the DB
+```
+
+Never modify the Supabase schema via the Dashboard — all changes go through the Drizzle schema files so Git history is the source of truth.
 
 ---
 
 ## 7. Contact Form Flow
 
-The contact form is the only user-interactive feature that touches the backend.
+The contact form is the only feature that touches the backend.
 
 **Fields:**
-- Name (required)
-- Email (required)
-- Service of interest (required) — select: Landing Page & Website, Web App & MVP, Mobile App, AI Features & Automation, Other
-- Message (required)
+- Name (required, 2–50 characters)
+- Email (required, valid email)
+- Service of interest (required) — `landing-websites`, `web-apps-mvps`, `mobile-apps`, `ai-features`, `other`
+- Message (required, at least 10 characters)
+- Hidden: `locale` (current `lang`) and `turnstileToken`
 
-**Flow:**
+The submit button stays disabled until a Turnstile token exists and a service is selected.
+
+**Flow** (`src/actions/contact.ts` → `submitContact`):
 
 ```
-User submits form
-  → Turnstile token validated server-side
-  → Zod validates all fields
-  → Insert row into Supabase contacts table (via Drizzle)
-  → Resend sends confirmation email to user
-  → Resend sends notification email to owner
-  → Return success state to form
+User submits form (useActionState in contact-form.tsx)
+  → Zod validates all fields                         → field errors returned to the form
+  → Turnstile token verified with Cloudflare siteverify → serverError on failure
+  → Insert row into contacts (Drizzle)
+  → In parallel (Promise.all), via Resend hosted templates:
+      • notification to the owner     (template "ricardorato-income-message")
+      • confirmation to the sender    (template "ricardorato-form-auto-response",
+                                       copy taken from dict.contact.confirmationEmail in the submitted locale)
+  → Return { success: true }
 ```
 
-**Server Action** (`src/actions/contact.ts`):
+Errors returned by Resend (`{ error }`) are only logged and the submission still succeeds; any thrown error (DB or Resend) returns a generic `serverError` — even if the row was already inserted. Sender (`noreply@ricardorato.dev`) and owner recipient (`projects@ricardorato.dev`) are hard-coded in the action. Local copies of both templates are kept in `src/templates/emails/` for reference.
+
+**State type:**
 
 ```typescript
-'use server'
-import { z } from 'zod'
-import { db } from '@/db'
-import { contacts } from '@/db/schema/contacts'
-import { resend } from '@/lib/resend'
-
-export const contactSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  service: z.enum(['landing-websites', 'web-apps-mvps', 'mobile-apps', 'ai-features', 'other']),
-  message: z.string().min(10).max(2000),
-  turnstileToken: z.string().min(1),
-})
-
-export type ContactFormData = z.infer<typeof contactSchema>
-export type ContactState = {
-  success?: boolean
-  errors?: z.ZodFormattedError<ContactFormData>
-  serverError?: string
-}
-
-export async function submitContact(
-  prev: ContactState,
-  formData: FormData
-): Promise<ContactState> {
-  // 1. Validate with Zod
-  const result = contactSchema.safeParse(Object.fromEntries(formData))
-  if (!result.success) return { errors: result.error.format() }
-
-  // 2. Verify Turnstile token
-  // ... Cloudflare verification call
-
-  // 3. Save to Supabase via Drizzle
-  await db.insert(contacts).values({ ... })
-
-  // 4. Send emails via Resend
-  // ... confirmation + notification
-
-  return { success: true }
-}
+export type ContactFormState = {
+  success?: boolean;
+  errors?: z.ZodFormattedError<ContactFormData>;
+  serverError?: string;
+};
 ```
-
-**Client hook** (`src/hooks/use-contact-form.ts`) uses `useActionState` to manage form state and pending state without additional libraries.
 
 ---
 
@@ -277,113 +268,133 @@ When deciding where a component lives, apply this rule:
 
 | Answer | Location | Examples |
 |---|---|---|
-| Yes — no business logic, no page context | `components/ui/` | Button, Card, Input, SocialLinks, TurnstileWidget |
-| No — knows about services, contacts, or a specific page | `components/sections/` | HeroSection, ServicesSection, ContactForm, ProjectsGrid |
-| It's structural chrome | `components/layout/` | Header, Footer, ThemeToggle |
+| Yes — no business logic, no page context | `components/ui/` | Button, Card, Input, SocialLinks, TurnstileWidget, FadeIn, AuroraBackground |
+| No — knows about services, contacts, or a specific page | `components/sections/` | HeroSection, ServicesSection, ProjectCard, ContactForm |
+| It's structural chrome | `components/layout/` | Header, Footer |
 
-**Rule:** `page.tsx` files contain zero logic. They only compose section components and pass dictionaries.
+**Rule:** `page.tsx` files contain zero logic. They only call `getDictionary` and compose section components, passing each its dictionary slice.
 
-```typescript
-// src/app/[lang]/contact/page.tsx
-import { ContactSection } from '@/components/sections/contact-section'
-import { getDictionary } from '@/lib/i18n/dictionaries'
+```tsx
+// src/app/[lang]/page.tsx (abridged)
+export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
 
-export default async function ContactPage({
-  params,
-}: {
-  params: Promise<{ lang: string }>
-}) {
-  const { lang } = await params
-  const dict = await getDictionary(lang)
-  return <ContactSection dict={dict.contact} />
+  return (
+    <div className="min-h-screen">
+      <Header dict={dict} lang={lang as Locale} />
+      <main>
+        <FadeIn><HeroSection dict={dict.hero} lang={lang as Locale} /></FadeIn>
+        <FadeIn><AboutSection dict={dict.about} lang={lang as Locale} /></FadeIn>
+        <FadeIn><SkillsSection dict={dict.skills} /></FadeIn>
+        <FadeIn><ProjectsSection dict={dict.projects} /></FadeIn>
+        <FadeIn><ServicesSection dict={dict.services} /></FadeIn>
+        <FadeIn><FaqSection dict={dict.faq} /></FadeIn>
+        <FadeIn><ContactSection dict={dict.contact} lang={lang as Locale} /></FadeIn>
+      </main>
+      <Footer dict={dict.footer} />
+    </div>
+  );
 }
 ```
 
----
-
-## 9. Theming — Dark & Light Mode
-
-Both themes are implemented from the start using **CSS variables + Tailwind semantic tokens**. Only one theme may be visible by default (dark), but the architecture supports both with zero rework.
-
-**Rule (non-negotiable):** Never use raw Tailwind color classes like `bg-zinc-900` or `text-white` in components. Always use semantic tokens: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-card`, etc.
-
-This means adding light mode later requires only updating CSS variable values in `globals.css` — no component changes.
-
-The `ThemeToggle` component in `components/layout/` controls the `dark` class on the `<html>` element. Theme preference is stored in-memory (no `localStorage` in sandboxed environments).
+**React 19 params:** route params are `Promise<{ lang: string }>`. Unwrap with `await params` in async Server Components, or `use(params)` otherwise (as in `[lang]/layout.tsx`).
 
 ---
 
-## 10. Services Data
+## 9. Theming
 
-Services are defined as a typed constant in `src/lib/data/services.ts` (same pattern as projects). They are not stored in the database.
+The site is **dark-only**. All colour tokens are defined once in `:root` in `globals.css` and exposed to Tailwind via `@theme inline`. See `DESIGN-SYSTEM.md` for the full token list.
 
-```typescript
-export type ServiceId =
-  | 'landing-websites'
-  | 'web-apps-mvps'
-  | 'mobile-apps'
-  | 'ai-features'
+**Rule (non-negotiable):** Never use raw Tailwind colour classes like `bg-zinc-900` or `text-white` in components. Always use semantic tokens: `bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-card`, etc.
 
-export type Service = {
-  id: ServiceId
-  name: string
-  tagline: string
-  description: string
-  includes: string[]
-  startingPrice: string
-  typicalRange: string
-  typicalTimeline: string
-  pricingNote: string
-}
-```
-
-The `ServiceId` union type is shared with the Zod schema in `src/actions/contact.ts` to keep the service options in sync across the form select and the data definitions.
+Because every component uses semantic tokens, adding a light theme later only requires a second set of variable values (e.g. under a `.light`/`.dark` selector) plus a toggle — no component changes. `next-themes` is installed and wrapped in `components/theme-provider.tsx`, but it is not mounted and there is no theme toggle yet.
 
 ---
 
-## 11. Environment Variables
+## 10. Services & FAQ Content
+
+Services are **content, not data**: they live entirely in the dictionaries (`src/lib/i18n/locales/{pt,en}/services.ts`) so every field is translated. The section dictionary contains:
+
+- `section`, `headline` (array of lines), `subheadline`, `intro_note`
+- `services[]` — `id`, `name`, `tagline`, `description`, `includes[]`, `starting_price`, `typical_range`, `typical_timeline`, `pricing_note`
+- `retainer` — `retainer` (eyebrow), `title`, `description`, `plans[]` (`name`, `price`, `includes[]`)
+- `cta` — `headline`, `description`, `primary_button.label`, `secondary_button.label`
+
+`ServicesSection` maps each service `id` to a Lucide icon (`landing-websites`, `web-apps-mvps`, `mobile-apps`, `ai-features-automation`).
+
+The FAQ (`faq.ts`) follows the same approach: `section`, `headline`, `subheadline`, `categories` (`services`, `maintenance`) and `items[]` (`id`, `category`, `question`, `answer`).
+
+The contact form's service options are defined separately: the values are hard-coded in `contact-form.tsx` and in the Zod enum in `src/actions/contact.ts`, and the labels come from `dict.contact.form.services`.
+
+---
+
+## 11. Security Headers
+
+`next.config.ts` sets a `Content-Security-Policy` header on every route:
+
+| Directive | Allows |
+|---|---|
+| `default-src` | `'self'` |
+| `script-src` | `'self' 'unsafe-inline' 'unsafe-eval'`, `challenges.cloudflare.com` |
+| `style-src` | `'self' 'unsafe-inline'` |
+| `img-src` | `'self' data: blob: https:` |
+| `font-src` | `'self' data:` |
+| `frame-src` | `challenges.cloudflare.com` |
+| `connect-src` | `'self'`, `challenges.cloudflare.com`, `*.supabase.co` (https + wss), `vitals.vercel-insights.com` |
+| `worker-src` | `blob:` |
+
+Any new third-party script, iframe or API call must be added here.
+
+---
+
+## 12. Environment Variables
 
 ```bash
-# Supabase
-DATABASE_URL=                  # Direct connection string (for Drizzle)
+# Database (Drizzle)
+DATABASE_URL=                          # Postgres connection string
+
+# Supabase (session refresh in proxy.ts / Supabase clients)
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=  # Used by src/lib/proxy.ts, client.ts, server.ts
+NEXT_PUBLIC_SUPABASE_ANON_KEY=         # Only used by src/lib/supabase/server.ts (currently unused)
 
 # Resend
 RESEND_API_KEY=
-RESEND_FROM_EMAIL=             # e.g. noreply@yourdomain.com
-CONTACT_NOTIFICATION_EMAIL=    # Your personal email for lead notifications
 
 # Cloudflare Turnstile
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
+
+# Content
+NEXT_PUBLIC_RESUME=                    # URL of the resume (Hero button)
 ```
 
-All variables prefixed with `NEXT_PUBLIC_` are exposed to the client bundle. All others are server-only.
+Store them in `.env` (`drizzle-kit` loads `.env`, not `.env.local`). Variables prefixed with `NEXT_PUBLIC_` are exposed to the client bundle. All others are server-only. `src/db/index.ts` throws at import time if `DATABASE_URL` is missing.
 
 ---
 
-## 12. Key Conventions
+## 13. Key Conventions
 
-- **Imports:** Always use `@/` alias, never relative paths (`../../`)
+- **Imports:** Always use the `@/` alias, never relative paths (`../../`)
 - **Component files:** kebab-case (`contact-form.tsx`), never PascalCase filenames
-- **Exported components:** PascalCase (`export function ContactForm`)
-- **Types:** Defined in `src/types/` or inferred with `z.infer<>` from Zod schemas — never duplicated
+- **Exported components:** PascalCase named exports (`export function ContactForm`)
+- **Types:** Co-located with their source (e.g. `Project` in `projects.ts`, `Translations` in `dictionaries.ts`) or inferred (`z.infer<>`, `$inferSelect`) — never duplicated
 - **Server Actions:** All in `src/actions/`, always marked `'use server'`, always validate with Zod before any DB/email call
 - **No logic in `page.tsx`:** Pages are composition only — they call `getDictionary` and render section components
-- **Semantic tokens only:** Never raw Tailwind color utilities in components (see Section 9)
-- **Drizzle for all DB writes:** Never use the Supabase JS client for database queries — Drizzle only. Supabase client is reserved for Auth and Storage if added in future
+- **Semantic tokens only:** Never raw Tailwind colour utilities in components (see Section 9)
+- **Drizzle for all DB writes:** Never use the Supabase JS client for database queries — Drizzle only. The Supabase client is reserved for Auth and Storage if added in the future
 - **Project IDs:** String slugs, never numeric sequences
+- **No `localStorage`:** Locale lives in the URL; there is no other persisted client state
 
 ---
 
-## 13. What This Project Deliberately Excludes
+## 14. What This Project Deliberately Excludes
 
 | Feature | Decision | Reason |
 |---|---|---|
-| Admin panel | ❌ Not built | Projects are static files; contacts readable via Supabase Dashboard |
+| Admin panel | ❌ Not built | Projects are static files; contacts are readable via the Supabase Dashboard |
 | Authentication | ❌ Not built | No protected routes required |
 | CMS | ❌ Not built | Low content change frequency; code edits are sufficient |
-| Analytics | ⚠️ Optional | Can add Vercel Analytics or Plausible with a single script — no architecture change needed |
-| Light mode (active) | ⚠️ Built, hidden | Architecture supports it; toggle can be exposed when desired |
-
+| Light mode | ❌ Not built | Dark-only; token architecture allows adding it without component changes |
+| Analytics | ✅ Vercel Analytics | Single component in `[lang]/layout.tsx`, production only |
