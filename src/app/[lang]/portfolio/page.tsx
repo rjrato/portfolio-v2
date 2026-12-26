@@ -39,7 +39,7 @@ export default async function PortfolioPage({
           <ContactSection dict={dict.contact} lang={lang as Locale} />
         </FadeIn>
       </main>
-      <Footer dict={dict.footer} />
+      <Footer dict={dict.footer} lang={lang as Locale} />
     </div>
   );
 }

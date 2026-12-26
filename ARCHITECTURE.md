@@ -55,6 +55,7 @@ portfolio-v2/
 │   │   └── [lang]/                      # Dynamic locale segment (pt, en)
 │   │       ├── layout.tsx               # Owns <html>/<body>: fonts, metadata, viewport, Analytics
 │   │       ├── page.tsx                 # Entry page — the terminal menu
+│   │       ├── privacy/page.tsx         # Privacy policy — linked from the footer, form and confirmation email
 │   │       └── portfolio/page.tsx       # Landing page — AuroraBackground + all scroll sections
 │   ├── components/
 │   │   ├── ui/                          # Primitives — stateless, reusable anywhere
@@ -130,6 +131,7 @@ portfolio-v2/
 ```
 /{lang}             → Entry page: terminal menu with two options
 /{lang}/portfolio   → Landing page, a single scroll page
+/{lang}/privacy     → Privacy policy (update it when a service or a collected field changes)
 /torre              → The Tower (redirects to /torre/index.html)
 ```
 

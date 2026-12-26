@@ -14,6 +14,8 @@ export const contact = {
       project: "Project",
       other: "Other",
     },
+    privacyNote: "I only use this data to reply to you.",
+    privacyLink: "Privacy Policy",
     message: "Message",
     messagePlaceholder: "Your message...",
     send: "Send Message",

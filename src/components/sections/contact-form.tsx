@@ -159,6 +159,19 @@ export function ContactForm({ dict, lang }: ContactFormProps) {
         </div>
       )}
 
+      {/* Privacidade — noutro separador, para não perder o que já foi escrito. */}
+      <p className="text-center text-sm text-muted-foreground">
+        {dict.form.privacyNote}{" "}
+        <a
+          href={`/${lang}/privacy`}
+          target="_blank"
+          rel="noopener"
+          className="underline underline-offset-4 hover:text-foreground transition-colors"
+        >
+          {dict.form.privacyLink}
+        </a>
+      </p>
+
       {/* Submit */}
       <Button
         type="submit"

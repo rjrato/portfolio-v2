@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { Heart, Coffee } from "lucide-react";
 import { SocialLinks } from "@/components/ui/social-links";
 import { WordmarkLogo } from "@/components/ui/wordmark-logo";
 import type { Translations } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/config";
 
 interface FooterProps {
   dict: Translations["footer"];
+  lang: Locale;
 }
 
-export function Footer({ dict }: FooterProps) {
+export function Footer({ dict, lang }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -34,6 +37,13 @@ export function Footer({ dict }: FooterProps) {
           <p className="text-sm text-muted-foreground">
             &copy; {currentYear} Ricardo Rato. {dict.rights}
           </p>
+
+          <Link
+            href={`/${lang}/privacy`}
+            className="py-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors"
+          >
+            {dict.privacy}
+          </Link>
         </div>
       </div>
     </footer>

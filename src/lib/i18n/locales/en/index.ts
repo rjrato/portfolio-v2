@@ -9,6 +9,7 @@ import { services } from "./services";
 import { faq } from "./faq";
 import { contact } from "./contact";
 import { footer } from "./footer";
+import { privacy } from "./privacy";
 
 export const en = {
     nav,
@@ -22,4 +23,5 @@ export const en = {
     faq,
     contact,
     footer,
+    privacy,
 };
