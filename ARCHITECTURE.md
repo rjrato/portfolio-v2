@@ -219,6 +219,8 @@ export type Contact = typeof contacts.$inferSelect;
 export type NewContact = typeof contacts.$inferInsert;
 ```
 
+**Retention:** the `delete-old-contacts` job (`pg_cron`, migration `0002`) runs daily and permanently deletes messages older than 12 months, as the privacy policy promises. It does not run while the free Supabase project is paused.
+
 **Migrations** live in `src/db/migrations/` (`0000` creates the table, `0001` adds `locale`) and are managed by Drizzle Kit:
 
 ```bash
