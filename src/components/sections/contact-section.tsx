@@ -24,7 +24,7 @@ export function ContactSection({ dict, lang }: ContactSectionProps) {
             <div className="flex justify-center mb-6">
               <div className="w-20 h-1 bg-primary rounded-full" />
             </div>
-            <p className="text-muted-foreground text-lg max-w-md mx-auto">
+            <p className="text-muted-foreground text-lg max-w-md mx-auto text-balance">
               {dict.subtitle}
             </p>
           </div>

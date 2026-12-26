@@ -3,7 +3,6 @@ import { use } from "react";
 import { Inter, JetBrains_Mono, Geist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { cn } from "@/lib/utils";
-import { AuroraBackground } from "@/components/ui/aurora-background";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -20,9 +19,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ricardo Rato | Software & AI Consulting",
+  title: "Ricardo Rato | Full Stack Software Engineer",
   description:
-    "Do you need to modernize your business with intelligent software solutions? I help companies design and implement tailored software, AI‑driven features, and mobile applications that boost efficiency, improve user experience, and support growth. From strategy and consulting to full‑stack development, I transform your ideas into scalable digital solutions. Get in touch to explore how technology can work for your business.",
+    "Full stack software engineer. See my projects, or explore my story as a real-time 3D animation.",
   keywords: [
     "Ricardo Rato",
     "Software Engineer",
@@ -46,16 +45,16 @@ export const metadata: Metadata = {
     locale: "pt_PT",
     alternateLocale: "en_US",
     url: "https://ricardorato.dev",
-    title: "Ricardo Rato | Software & AI Consulting",
+    title: "Ricardo Rato | Full Stack Software Engineer",
     description:
-      "Custom software and AI solutions to solve real business problems — from idea to production.",
+      "Full stack software engineer. See my projects, or explore my story as a real-time 3D animation.",
     siteName: "Ricardo Rato Portfolio",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ricardo Rato | Software & AI Consulting",
+    title: "Ricardo Rato | Full Stack Software Engineer",
     description:
-      "Custom software and AI solutions to solve real business problems — from idea to production.",
+      "Full stack software engineer. See my projects, or explore my story as a real-time 3D animation.",
   },
   robots: {
     index: true,
@@ -93,7 +92,6 @@ export default function LangLayout({
         <meta name="apple-mobile-web-app-title" content="dev" />
       </head>
       <body className="font-sans antialiased">
-        <AuroraBackground />
         {children}
       </body>
       {process.env.NODE_ENV === "production" && <Analytics />}

@@ -5,40 +5,51 @@ import { GitHubIcon } from "@/components/ui/social-links";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Project } from "@/lib/data/projects";
+import type { Locale } from "@/lib/i18n/config";
 import type { Translations } from "@/lib/i18n/dictionaries";
-
-type ProjectId = keyof Translations["projects"]["descriptions"];
 
 interface ProjectCardProps {
   project: Project;
   dict: Translations["projects"];
+  lang: Locale;
 }
 
-export function ProjectCard({ project, dict }: ProjectCardProps) {
+/** Os links para o próprio site ficam no mesmo separador, para o "voltar" funcionar. */
+function linkTarget(url: string) {
+  return url.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" };
+}
+
+export function ProjectCard({ project, dict, lang }: ProjectCardProps) {
+  const title = dict.titles[project.id];
+  const liveUrl =
+    typeof project.liveUrl === "function" ? project.liveUrl(lang) : project.liveUrl;
+  const image = typeof project.image === "function" ? project.image(lang) : project.image;
+  const mainUrl = liveUrl ?? project.githubUrl;
+
   return (
-    <Card className="group bg-card/50 border-border hover:border-primary/50 transition-all duration-300 flex flex-col">
+    <Card className="group relative bg-card/50 border-border hover:border-primary/50 transition-all duration-300 flex flex-col">
       <CardHeader className="pb-4">
         <div className="flex items-start justify-between">
           <Folder className="h-10 w-10 text-primary" />
-          <div className="flex gap-3">
+          {/* Por cima do link que cobre o cartão */}
+          <div className="relative z-10 flex gap-3">
             {project.githubUrl && (
               <a
                 href={project.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-primary transition-colors"
-                aria-label={dict.viewCode}
+                aria-label={`${dict.viewCode}: ${title}`}
               >
                 <GitHubIcon className="h-5 w-5" />
               </a>
             )}
-            {project.liveUrl && (
+            {liveUrl && (
               <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={liveUrl}
+                {...linkTarget(liveUrl)}
                 className="text-muted-foreground hover:text-primary transition-colors"
-                aria-label={dict.viewProject}
+                aria-label={`${dict.viewProject}: ${title}`}
               >
                 <ExternalLink className="h-5 w-5" />
               </a>
@@ -49,20 +60,35 @@ export function ProjectCard({ project, dict }: ProjectCardProps) {
 
       <CardContent className="grow space-y-6">
         <div className="space-y-3">
-          <h3 className="text-2xl font-semibold text-foreground group-hover:text-primary transition-colors">
-            {project.title}
-          </h3>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3 className="text-2xl font-semibold text-foreground group-hover:text-primary transition-colors">
+              {mainUrl ? (
+                <a
+                  href={mainUrl}
+                  {...linkTarget(mainUrl)}
+                  className="outline-none after:absolute after:inset-0 after:z-1 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                >
+                  {title}
+                </a>
+              ) : (
+                title
+              )}
+            </h3>
+            {project.label && <Badge variant="outline">{dict.labels[project.label]}</Badge>}
+          </div>
           <p className="text-muted-foreground text-base leading-relaxed">
-            {dict.descriptions[project.id as ProjectId]}
+            {dict.descriptions[project.id]}
           </p>
         </div>
 
         {/* Image / animation zone */}
         <div className="w-full rounded-lg overflow-hidden border border-solid border-border bg-card flex items-center justify-center min-h-16">
-          {project.image ? (
-            project.image.endsWith(".mp4") || project.image.endsWith(".webm") ? (
+          {image ? (
+            image.endsWith(".mp4") || image.endsWith(".webm") ? (
               <video
-                src={project.image}
+                src={image}
+                width={project.imageSize?.width}
+                height={project.imageSize?.height}
                 autoPlay
                 loop
                 muted
@@ -72,8 +98,11 @@ export function ProjectCard({ project, dict }: ProjectCardProps) {
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={project.image}
-                alt={project.title}
+                src={image}
+                width={project.imageSize?.width}
+                height={project.imageSize?.height}
+                alt=""
+                loading="lazy"
                 className="w-full h-auto scale-[1.01]"
               />
             )

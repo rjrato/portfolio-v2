@@ -20,13 +20,8 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 const contactSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Limited to 50 characters"),
   email: z.email("Invalid email address"),
-  service: z.enum([
-    "landing-websites",
-    "web-apps-mvps",
-    "mobile-apps",
-    "ai-features",
-    "other",
-  ], { message: "Please select a service" }),
+  // Motivo do contacto. O nome vem da coluna `service` da base de dados.
+  service: z.enum(["job-opportunity", "project", "other"], { message: "Please select a reason" }),
   message: z.string().min(10, "Message must be at least 10 characters"),
   locale: z.enum(["pt", "en"]).default("en"),
   turnstileToken: z.string().min(1),

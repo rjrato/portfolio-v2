@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Animação 3D: JavaScript puro, com testes próprios.
+    "3D/**",
+    "public/torre/**",
+    "tests/torre/**",
   ]),
 ]);
 

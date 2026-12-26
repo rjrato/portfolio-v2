@@ -55,6 +55,16 @@ All tokens are declared in `:root` and mapped to Tailwind colours via `@theme in
 |---|---|---|
 | `--destructive` | `oklch(0.577 0.245 27.325)` | Form errors, required-field asterisks, Heart icon in the footer |
 
+### Terminal
+
+| Token | Value | Usage |
+|---|---|---|
+| `--terminal` | `oklch(0.155 0 0)` | Entry page background |
+| `--terminal-foreground` | `oklch(0.88 0 0)` | Entry page text |
+| `--terminal-muted` | `oklch(0.65 0 0)` | Descriptions, hint and links |
+
+Neutral greys, on purpose: the entry page must look like a terminal, not like the landing page. Only for the entry page.
+
 ### Other
 
 - `--chart-1…5` and `--sidebar-*` tokens exist (shadcn defaults re-tinted to hue 250) but are not used by any component.
@@ -165,12 +175,20 @@ xl:px-16        → 64px  (wide desktop)
 <WordmarkLogo className="h-12 sm:h-16 md:h-20 lg:h-24 max-w-full" />    // Footer
 ```
 
+### Terminal (entry page)
+
+- Full screen (`min-h-svh`), `font-mono`, solid `bg-terminal`, no Aurora, no fake window chrome
+- `TerminalLogo`: block letters drawn as SVG from a grid, name in white, symbols in `primary`, dimmed shadow. SVG because the loaded font has no block characters
+- Active option in `text-primary` **and** marked with `›`. The blinking `primary` cursor means "waiting for a choice", so it also blinks with reduced motion
+- After a choice: the option number at the prompt and "Loading …" with a spinner, for at least 400ms
+
 ### Header
 
 - `fixed top-0 z-50`, height `h-16 md:h-20`
 - Transparent at the top; after 20px of scroll becomes `bg-background/80 backdrop-blur-md border-b border-border`
 - **Hides on scroll down, reappears on scroll up** (`-translate-y-full` ↔ `translate-y-0`)
-- Wordmark on the left (scrolls to top), nav buttons in the centre (smooth-scroll to section ids), `PT / EN` language switcher on the right (`font-mono text-xs`, active locale `font-bold text-foreground`)
+- Only on the landing page
+- Wordmark on the left (links to the terminal), nav buttons in the centre (smooth-scroll to section ids), `PT / EN` language switcher on the right (`font-mono text-xs`, active locale `font-bold text-foreground`)
 - **Mobile:** hamburger button opens a fullscreen menu rendered via `createPortal` into `document.body` (`bg-background/95 backdrop-blur-2xl`). Nav items, social links and language switcher fade/slide in with a 60ms stagger. Body scroll is locked while open; `Escape` closes it.
 
 ### Hero
@@ -186,6 +204,8 @@ xl:px-16        → 64px  (wide desktop)
 ```
 
 - `Folder` icon in `text-primary` at the top left
+- The title link covers the whole card (`after:absolute after:inset-0`); the icons sit above it with `z-10`
+- Optional `Badge variant="outline"` next to the title (e.g. Freelance)
 - GitHub + `ExternalLink` icons at the top right, hover `text-primary`
 - Title switches to `text-primary` on hover via `group-hover:text-primary`
 - **Media zone:** `rounded-lg border border-border bg-card`. Renders a muted, looping, autoplaying `<video>` for `.mp4`/`.webm`, an `<img>` otherwise, or an `ImageIcon` + "preview" placeholder when there is no media
@@ -201,6 +221,8 @@ xl:px-16        → 64px  (wide desktop)
 ```
 
 Badges are grouped by category in a `grid grid-cols-2 gap-3`, under a category header.
+
+> Service Card, Retainer Card, Services CTA and FAQ Accordion are in standby: not rendered.
 
 ### Service Card
 
@@ -237,7 +259,7 @@ Badges are grouped by category in a `grid grid-cols-2 gap-3`, under a category h
 
 ### AuroraBackground
 
-Global animated background (`components/ui/aurora-background.tsx`). A WebGL fragment shader on an opaque `<canvas>` (`fixed inset-0 -z-10 h-full w-full pointer-events-none`, `aria-hidden`), mounted once in `[lang]/layout.tsx` inside `<body>`, before `{children}`.
+Animated background of the landing page (`components/ui/aurora-background.tsx`). A WebGL fragment shader on an opaque `<canvas>` (`fixed inset-0 -z-10 h-full w-full pointer-events-none`, `aria-hidden`), mounted in `[lang]/portfolio/page.tsx`. The terminal does not use it.
 
 It renders slow-moving, **neutral grey clouds** (two layers of domain-warped fbm noise) over the page background, plus static film grain to prevent banding and a soft vignette. No accent colour is involved. The cloud field moves with **scroll parallax** (`uv.y -= scroll * 0.4`) — it does not react to the mouse.
 
@@ -249,16 +271,15 @@ It renders slow-moving, **neutral grey clouds** (two layers of domain-warped fbm
 - Resizes via `ResizeObserver`; all GL resources are released on unmount
 
 ```tsx
-// src/app/[lang]/layout.tsx
-<html lang={lang} className={cn("bg-background", /* font variables */)} suppressHydrationWarning>
-  <body className="font-sans antialiased">
-    <AuroraBackground />
-    {children}
-  </body>
-</html>
+// src/app/[lang]/portfolio/page.tsx
+<div className="min-h-screen">
+  <AuroraBackground />
+  <Header … />
+  <main>…</main>
+</div>
 ```
 
-> **Important:** the page wrapper in `[lang]/page.tsx` and the sections must not use an opaque `bg-background`, or they would cover the canvas. The solid fallback colour comes from `<html className="bg-background">`; the canvas paints over it. Translucent surfaces (`bg-card/50`, `bg-background/80`, …) keep working on top of the aurora.
+> **Important:** the page wrapper in `[lang]/portfolio/page.tsx` and the sections must not use an opaque `bg-background`, or they would cover the canvas. The solid fallback colour comes from `<html className="bg-background">`; the canvas paints over it. Translucent surfaces (`bg-card/50`, `bg-background/80`, …) keep working on top of the aurora.
 
 ### Blockquote (About)
 
@@ -298,7 +319,7 @@ Provided by `tw-animate-css` (imported in `globals.css`):
 
 ### FadeIn (scroll-triggered)
 
-Client Component wrapper that uses `IntersectionObserver` to fade sections in and out as the user scrolls. Every section in `[lang]/page.tsx` (including the Hero) is wrapped in a `<FadeIn>`.
+Client Component wrapper that uses `IntersectionObserver` to fade sections in and out as the user scrolls. Every section in `[lang]/portfolio/page.tsx` (including the Hero) is wrapped in a `<FadeIn>`.
 
 ```tsx
 import { FadeIn } from "@/components/ui/fade-in"
@@ -323,6 +344,7 @@ import { FadeIn } from "@/components/ui/fade-in"
 ## 8. i18n and Copy
 
 - Two locales: `pt` (PT-PT) and `en`. The default locale is set in `src/lib/i18n/config.ts`.
+- In Portuguese, address the visitor as "tu".
 - Eyebrow labels use a `// ` prefix (e.g. `"// About me"`, `"// Sobre mim"`).
 - The name is always rendered as `Ricardo Rato` + `<span className="text-primary">.</span>`.
 - Footer: `"Made with"` + Heart (destructive) + `"and"` + Coffee (primary).
@@ -338,4 +360,4 @@ import { FadeIn } from "@/components/ui/fade-in"
 - ❌ Opaque `bg-background` on page wrappers or sections (hides the Aurora background)
 - ❌ Logic in `page.tsx` — section composition only
 - ❌ Relative imports (`../../`) — always `@/`
-- ❌ Scroll sections as their own routes (`/about`, `/skills`) — everything lives in `[lang]/page.tsx`
+- ❌ Scroll sections as their own routes (`/about`, `/skills`) — everything lives in `[lang]/portfolio/page.tsx`

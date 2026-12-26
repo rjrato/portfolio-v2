@@ -27,7 +27,7 @@ const initialState: ContactFormState = {};
 export function ContactForm({ dict, lang }: ContactFormProps) {
   const [state, action, isPending] = useActionState(submitContact, initialState);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [service, setService] = useState<string>("");
+  const [reason, setReason] = useState<string>("");
 
   if (state.success) {
     return (
@@ -45,8 +45,8 @@ export function ContactForm({ dict, lang }: ContactFormProps) {
       <input type="hidden" name="locale" value={lang} />
       <input type="hidden" name="turnstileToken" value={turnstileToken ?? ""} />
 
-      {/* Service — Select controlado com campo oculto */}
-      <input type="hidden" name="service" value={service} />
+      {/* Motivo — Select controlado com campo oculto. O nome "service" é o da coluna na base de dados. */}
+      <input type="hidden" name="service" value={reason} />
 
       {/* Name */}
       <div className="space-y-2">
@@ -94,22 +94,20 @@ export function ContactForm({ dict, lang }: ContactFormProps) {
         )}
       </div>
 
-      {/* Service */}
+      {/* Motivo do contacto */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">
-          {dict.form.service}
+        <Label htmlFor="reason" className="text-sm font-medium">
+          {dict.form.reason}
           <span className="text-destructive ml-1">*</span>
         </Label>
-        <Select onValueChange={setService} disabled={isPending}>
-          <SelectTrigger className="bg-secondary/50 border-border">
-            <SelectValue placeholder={dict.form.servicePlaceholder} />
+        <Select onValueChange={setReason} disabled={isPending}>
+          <SelectTrigger id="reason" className="bg-secondary/50 border-border">
+            <SelectValue placeholder={dict.form.reasonPlaceholder} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="landing-websites">{dict.form.services.landingWebsites}</SelectItem>
-            <SelectItem value="web-apps-mvps">{dict.form.services.webAppsMvps}</SelectItem>
-            <SelectItem value="mobile-apps">{dict.form.services.mobileApps}</SelectItem>
-            <SelectItem value="ai-features">{dict.form.services.aiFeatures}</SelectItem>
-            <SelectItem value="other">{dict.form.services.other}</SelectItem>
+            <SelectItem value="job-opportunity">{dict.form.reasons.jobOpportunity}</SelectItem>
+            <SelectItem value="project">{dict.form.reasons.project}</SelectItem>
+            <SelectItem value="other">{dict.form.reasons.other}</SelectItem>
           </SelectContent>
         </Select>
         {state.errors?.service && (
@@ -166,7 +164,7 @@ export function ContactForm({ dict, lang }: ContactFormProps) {
         type="submit"
         size="lg"
         className="w-full"
-        disabled={isPending || !turnstileToken || !service}
+        disabled={isPending || !turnstileToken || !reason}
       >
         {isPending ? (
           <>

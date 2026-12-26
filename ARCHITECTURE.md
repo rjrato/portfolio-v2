@@ -8,13 +8,13 @@
 
 ## 1. Project Overview
 
-Personal portfolio website (single landing page) to showcase software engineering services and past work, and to capture client leads via a contact form.
+Personal portfolio website that shows work. A terminal-style entry page offers two paths: the portfolio (landing page) or The Tower, a 3D animation of the author's life.
 
-**Target audience:** Potential clients looking for software development services (landing pages, web apps, mobile apps, AI features).
+**Target audience:** Recruiters and technical people, mostly arriving from LinkedIn.
 
 **Goals:**
-- Present services clearly and convert visitors into leads
-- Showcase past projects
+- Let visitors choose how to meet the author
+- Showcase projects, with The Tower first
 - Provide a simple, secure contact mechanism
 - Be maintainable and easy to extend by a solo developer
 
@@ -43,33 +43,41 @@ Personal portfolio website (single landing page) to showcase software engineerin
 
 ```
 portfolio-v2/
-├── public/                              # Static assets (project images/videos, icons, logos)
+├── docs/                                # Specs
+├── public/                              # Static assets (project images, icons, logos)
+│   └── torre/                           # The Tower — static Three.js animation (see Section 15)
+├── tests/torre/                         # Tests of the animation (plain Node)
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx                   # Minimal root layout — imports globals.css, returns children
 │   │   ├── globals.css                  # Design tokens, Tailwind v4 theme, container utility
 │   │   ├── icon.png / icon.svg / apple-icon.png / favicon.ico / manifest.json
 │   │   └── [lang]/                      # Dynamic locale segment (pt, en)
-│   │       ├── layout.tsx               # Owns <html>/<body>: fonts, metadata, viewport, AuroraBackground, Analytics
-│   │       └── page.tsx                 # Landing page — composes all scroll sections
+│   │       ├── layout.tsx               # Owns <html>/<body>: fonts, metadata, viewport, Analytics
+│   │       ├── page.tsx                 # Entry page — the terminal menu
+│   │       └── portfolio/page.tsx       # Landing page — AuroraBackground + all scroll sections
 │   ├── components/
 │   │   ├── ui/                          # Primitives — stateless, reusable anywhere
-│   │   │   ├── aurora-background.tsx    # Global WebGL background
+│   │   │   ├── aurora-background.tsx    # WebGL background of the landing page
 │   │   │   ├── badge.tsx, button.tsx, card.tsx, input.tsx, label.tsx,
 │   │   │   │   select.tsx, spinner.tsx, textarea.tsx, toast.tsx, toaster.tsx
 │   │   │   ├── fade-in.tsx              # Scroll-triggered fade wrapper
 │   │   │   ├── skill-icon.tsx
 │   │   │   ├── social-links.tsx         # Also exports GitHubIcon / LinkedInIcon
+│   │   │   ├── terminal-logo.tsx        # Block-letter logo (SVG grid)
 │   │   │   ├── turnstile-widget.tsx
+│   │   │   ├── typed-text.tsx           # CSS-only typing effect
 │   │   │   └── wordmark-logo.tsx        # Inline SVG wordmark
 │   │   ├── sections/                    # Scroll sections of the landing page
+│   │   │   ├── terminal-section.tsx     # Entry page
+│   │   │   ├── terminal-menu.tsx        # Its options: keyboard, loading state
 │   │   │   ├── hero-section.tsx
 │   │   │   ├── about-section.tsx
 │   │   │   ├── skills-section.tsx
 │   │   │   ├── projects-section.tsx
 │   │   │   ├── project-card.tsx
-│   │   │   ├── services-section.tsx
-│   │   │   ├── faq-section.tsx
+│   │   │   ├── services-section.tsx     # Standby — not rendered
+│   │   │   ├── faq-section.tsx          # Standby — not rendered
 │   │   │   ├── contact-section.tsx
 │   │   │   └── contact-form.tsx         # Calls the submitContact Server Action via useActionState
 │   │   ├── layout/                      # Structural chrome
@@ -119,12 +127,13 @@ portfolio-v2/
 
 ## 4. Routing & i18n
 
-The site is a single page. All content lives under the `[lang]` segment and the sections are reached by in-page anchors (`#about`, `#skills`, `#projects`, `#services`, `#faq`, `#contact`).
+```
+/{lang}             → Entry page: terminal menu with two options
+/{lang}/portfolio   → Landing page, a single scroll page
+/torre              → The Tower (redirects to /torre/index.html)
+```
 
-```
-/pt   → Landing page (PT)
-/en   → Landing page (EN)
-```
+The entry page never scrolls into the landing page: opening it takes a choice. Being separate routes, the back button, direct links and use without JavaScript all work. Landing sections are reached by in-page anchors (`#about`, `#skills`, `#projects`, `#contact`).
 
 The root `src/app/layout.tsx` is intentionally minimal (it only imports `globals.css` and returns `children`), because `[lang]/layout.tsx` owns the `<html>` and `<body>` elements.
 
@@ -132,7 +141,7 @@ The root `src/app/layout.tsx` is intentionally minimal (it only imports `globals
 1. `updateSession()` from `src/lib/proxy.ts` refreshes the Supabase session cookies.
 2. If the path has no locale prefix, it redirects to `/${defaultLocale}${pathname}`. There is no `Accept-Language` detection.
 
-The matcher skips `_next`, `api`, `manifest.json`, `favicon.ico`, `images`, `icons` and static media files (`webp`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `mp4`, `webm`, `ico`).
+The matcher skips `_next`, `api`, `torre/`, `manifest.json`, `favicon.ico`, `images`, `icons` and static media files (`webp`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `mp4`, `webm`, `ico`).
 
 ```typescript
 // src/lib/i18n/config.ts
@@ -141,7 +150,7 @@ export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 ```
 
-**Dictionaries** live in `src/lib/i18n/locales/{pt,en}/` as TypeScript files (not JSON), one file per section (`nav`, `language`, `hero`, `about`, `skills`, `projects`, `services`, `faq`, `contact`, `footer`) combined in `index.ts`. `getDictionary(lang)` in `src/lib/i18n/dictionaries.ts` uses dynamic `import()` and is called only in Server Components (and in the Server Action, for the confirmation email copy). Unknown locales fall back to `pt`.
+**Dictionaries** live in `src/lib/i18n/locales/{pt,en}/` as TypeScript files (not JSON), one file per section (`nav`, `language`, `terminal`, `hero`, `about`, `skills`, `projects`, `services`, `faq`, `contact`, `footer`) combined in `index.ts`. `getDictionary(lang)` in `src/lib/i18n/dictionaries.ts` uses dynamic `import()` and is called only in Server Components (and in the Server Action, for the confirmation email copy). Unknown locales fall back to `pt`.
 
 **Rule:** Dictionary keys must be identical across all locales. The shared `Translations` type is inferred from the PT locale (`typeof pt`), and components type their props with it (e.g. `Translations["contact"]`).
 
@@ -156,18 +165,18 @@ Projects, skills and social links are static TypeScript files in `src/lib/data/`
 ```typescript
 // src/lib/data/projects.ts
 export interface Project {
-  id: string;          // Slug — unique, lowercase, hyphenated (e.g. "greenlink")
-  title: string;
+  id: keyof ProjectTexts["titles"];         // Slug — must exist in the dictionaries
+  label?: keyof ProjectTexts["labels"];     // e.g. "freelance"
   stack: string[];
   githubUrl?: string;
-  liveUrl?: string;
-  image?: string;      // Path in /public — .webp/.png/.jpg image, or .mp4/.webm video
+  liveUrl?: string | ((lang: Locale) => string);
+  image?: string | ((lang: Locale) => string);  // Path in /public — .webp/.png/.jpg image, or .mp4/.webm video
+  imageSize?: { width: number; height: number }; // Reserves the space, so anchors land right
 }
 
 export const projects: Project[] = [
   {
     id: "greenlink",
-    title: "Greenlink",
     stack: ["React", "TypeScript", "Next.js", "Supabase", "Vercel"],
     liveUrl: "https://greenlink.pt",
     image: "/greenlink.webp",
@@ -176,7 +185,7 @@ export const projects: Project[] = [
 ];
 ```
 
-**Project descriptions are translated**, so they live in the dictionaries (`src/lib/i18n/locales/{pt,en}/projects.ts`, under `descriptions`), keyed by the project `id`. To add a project: add the entry to `projects.ts` and a description with the same key in both locales. To remove one, delete both.
+**Project titles and descriptions are translated**, so they live in the dictionaries (`src/lib/i18n/locales/{pt,en}/projects.ts`, under `titles` and `descriptions`), keyed by the project `id`. To add a project: add both texts in both locales, then the entry in `projects.ts`. To remove one, delete them all.
 
 **Why slugs instead of numeric IDs:** Sequential numbers break when items are removed or reordered. Slugs are stable, human-readable, and URL-safe.
 
@@ -198,7 +207,7 @@ export const contacts = pgTable("contacts", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull(),
-  service: text("service").notNull(),   // Selected service of interest
+  service: text("service").notNull(),   // Reason for contact (older rows: service of interest)
   message: text("message").notNull(),
   locale: text("locale").default("en"), // Locale the form was submitted from
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -226,11 +235,11 @@ The contact form is the only feature that touches the backend.
 **Fields:**
 - Name (required, 2–50 characters)
 - Email (required, valid email)
-- Service of interest (required) — `landing-websites`, `web-apps-mvps`, `mobile-apps`, `ai-features`, `other`
+- Reason for contact (required) — `job-opportunity`, `project`, `other`. Sent as `service`, the name of the database column and of the email variable
 - Message (required, at least 10 characters)
 - Hidden: `locale` (current `lang`) and `turnstileToken`
 
-The submit button stays disabled until a Turnstile token exists and a service is selected.
+The submit button stays disabled until a Turnstile token exists and a reason is selected.
 
 **Flow** (`src/actions/contact.ts` → `submitContact`):
 
@@ -268,28 +277,27 @@ When deciding where a component lives, apply this rule:
 
 | Answer | Location | Examples |
 |---|---|---|
-| Yes — no business logic, no page context | `components/ui/` | Button, Card, Input, SocialLinks, TurnstileWidget, FadeIn, AuroraBackground |
-| No — knows about services, contacts, or a specific page | `components/sections/` | HeroSection, ServicesSection, ProjectCard, ContactForm |
+| Yes — no business logic, no page context | `components/ui/` | Button, Card, Input, SocialLinks, TurnstileWidget, FadeIn, AuroraBackground, TerminalLogo |
+| No — knows about services, contacts, or a specific page | `components/sections/` | TerminalSection, HeroSection, ProjectCard, ContactForm |
 | It's structural chrome | `components/layout/` | Header, Footer |
 
 **Rule:** `page.tsx` files contain zero logic. They only call `getDictionary` and compose section components, passing each its dictionary slice.
 
 ```tsx
-// src/app/[lang]/page.tsx (abridged)
-export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+// src/app/[lang]/portfolio/page.tsx (abridged)
+export default async function PortfolioPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   const dict = await getDictionary(lang as Locale);
 
   return (
     <div className="min-h-screen">
+      <AuroraBackground />
       <Header dict={dict} lang={lang as Locale} />
       <main>
         <FadeIn><HeroSection dict={dict.hero} lang={lang as Locale} /></FadeIn>
         <FadeIn><AboutSection dict={dict.about} lang={lang as Locale} /></FadeIn>
         <FadeIn><SkillsSection dict={dict.skills} /></FadeIn>
-        <FadeIn><ProjectsSection dict={dict.projects} /></FadeIn>
-        <FadeIn><ServicesSection dict={dict.services} /></FadeIn>
-        <FadeIn><FaqSection dict={dict.faq} /></FadeIn>
+        <FadeIn><ProjectsSection dict={dict.projects} lang={lang as Locale} /></FadeIn>
         <FadeIn><ContactSection dict={dict.contact} lang={lang as Locale} /></FadeIn>
       </main>
       <Footer dict={dict.footer} />
@@ -312,7 +320,9 @@ Because every component uses semantic tokens, adding a light theme later only re
 
 ---
 
-## 10. Services & FAQ Content
+## 10. Services & FAQ Content (standby)
+
+> Not rendered since December 2026: the site shows work instead of selling services. The components and texts are kept, unchanged.
 
 Services are **content, not data**: they live entirely in the dictionaries (`src/lib/i18n/locales/{pt,en}/services.ts`) so every field is translated. The section dictionary contains:
 
@@ -325,7 +335,7 @@ Services are **content, not data**: they live entirely in the dictionaries (`src
 
 The FAQ (`faq.ts`) follows the same approach: `section`, `headline`, `subheadline`, `categories` (`services`, `maintenance`) and `items[]` (`id`, `category`, `question`, `answer`).
 
-The contact form's service options are defined separately: the values are hard-coded in `contact-form.tsx` and in the Zod enum in `src/actions/contact.ts`, and the labels come from `dict.contact.form.services`.
+The contact form's reasons are defined separately: the values are hard-coded in `contact-form.tsx` and in the Zod enum in `src/actions/contact.ts`, and the labels come from `dict.contact.form.reasons`.
 
 ---
 
@@ -367,7 +377,7 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 
 # Content
-NEXT_PUBLIC_RESUME=                    # URL of the resume (Hero button)
+NEXT_PUBLIC_RESUME=                    # URL of the resume (terminal and Hero)
 ```
 
 Store them in `.env` (`drizzle-kit` loads `.env`, not `.env.local`). Variables prefixed with `NEXT_PUBLIC_` are exposed to the client bundle. All others are server-only. `src/db/index.ts` throws at import time if `DATABASE_URL` is missing.
@@ -385,7 +395,7 @@ Store them in `.env` (`drizzle-kit` loads `.env`, not `.env.local`). Variables p
 - **Semantic tokens only:** Never raw Tailwind colour utilities in components (see Section 9)
 - **Drizzle for all DB writes:** Never use the Supabase JS client for database queries — Drizzle only. The Supabase client is reserved for Auth and Storage if added in the future
 - **Project IDs:** String slugs, never numeric sequences
-- **No `localStorage`:** Locale lives in the URL; there is no other persisted client state
+- **No `localStorage`:** Locale lives in the URL; there is no other persisted client state. The only exception is The Tower, which stores the visitor's quality and sound choices
 
 ---
 
@@ -398,3 +408,16 @@ Store them in `.env` (`drizzle-kit` loads `.env`, not `.env.local`). Variables p
 | CMS | ❌ Not built | Low content change frequency; code edits are sufficient |
 | Light mode | ❌ Not built | Dark-only; token architecture allows adding it without component changes |
 | Analytics | ✅ Vercel Analytics | Single component in `[lang]/layout.tsx`, production only |
+
+---
+
+## 15. The Tower (`/torre`)
+
+A scroll-driven Three.js animation of the author's life, originally a Computer Graphics university project. Spec: `docs/spec-torre.md`.
+
+- **Static, outside Next.js and React.** Plain JavaScript modules in `public/torre/`, with Three.js vendored in `public/torre/vendor/` (never edit). Its global listeners have no clean-up, so it must not share a page with React.
+- **Links** always come from `torreUrl(lang, { start })` in `src/lib/torre.ts`, and use `<a>`, not `<Link>`. `start` adds `inicio=1`, which skips the start-up question for visitors who already chose the animation.
+- **`next.config.ts`** redirects `/torre` to `/torre/index.html`, and the proxy matcher skips `torre/`.
+- **Technical details** (era techniques, FPS, quality) are hidden until the visitor presses `T`. The credits required by the licenses are in the "Credits" dialog.
+- **ESLint** ignores `public/torre/` and `tests/torre/`. Run each `tests/torre/*.test.mjs` with Node after changing the animation.
+- `3D/` is the version delivered to the university: git-ignored, never edited or published.

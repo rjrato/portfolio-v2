@@ -30,6 +30,9 @@
   --chart-4: oklch(0.75 0.15 250);
   --chart-5: oklch(0.60 0.20 280);
   --radius: 0.625rem;
+  --terminal: oklch(0.155 0 0);
+  --terminal-foreground: oklch(0.88 0 0);
+  --terminal-muted: oklch(0.65 0 0);
   --sidebar: oklch(0.15 0.02 250);
   --sidebar-foreground: oklch(0.95 0.01 250);
   --sidebar-primary: oklch(0.65 0.18 250);
@@ -62,6 +65,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --color-terminal-muted: var(--terminal-muted);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -103,6 +109,37 @@
 @utility container {
   max-width: 1200px;
   margin-inline: auto;
+}
+
+/* Terminal de entrada (cores: --terminal*) */
+@keyframes typed-text {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes terminal-cursor {
+  50% { opacity: 0; }
+}
+.typed-text {
+  display: inline-block;
+  animation: typed-text 800ms steps(var(--typed-steps, 24)) both;
+}
+/* Pisca também com movimento reduzido: não se desloca e diz que o terminal está à espera. */
+.terminal-cursor {
+  animation: terminal-cursor 1.06s steps(1) infinite;
+}
+.terminal-spinner::before {
+  content: "|";
+  animation: terminal-spinner 480ms steps(1) infinite;
+}
+@keyframes terminal-spinner {
+  25% { content: "/"; }
+  50% { content: "-"; }
+  75% { content: "\\"; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .typed-text,
+  .terminal-spinner::before { animation: none; }
 }
 
 /* Custom scrollbar */

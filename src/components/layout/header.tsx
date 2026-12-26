@@ -17,7 +17,7 @@ interface HeaderProps {
   lang: Locale;
 }
 
-const navItems = ["about", "skills", "projects", "services", "faq", "contact"] as const;
+const navItems = ["about", "skills", "projects", "contact"] as const;
 
 export function Header({ dict, lang }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -86,18 +86,14 @@ export function Header({ dict, lang }: HeaderProps) {
       <nav className="container px-6 md:px-12 xl:px-16">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <a
-            href="#"
+          <Link
+            href={`/${lang}`}
             className="inline-flex items-center"
             aria-label="ricardorato.dev"
-            onClick={(e) => {
-              e.preventDefault();
-              setIsMobileMenuOpen(false);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onClick={() => setIsMobileMenuOpen(false)}
           >
             <WordmarkLogo className="h-6" />
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1">

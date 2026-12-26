@@ -1,6 +1,6 @@
 # ricardorato.dev
 
-Personal portfolio of Ricardo Rato — software engineering and AI consulting. A single bilingual (PT/EN) landing page presenting services, skills and past projects, with a contact form that stores leads and sends emails.
+Personal portfolio of Ricardo Rato — full stack software engineer. A bilingual (PT/EN) site that opens with a terminal-style menu: visit the portfolio, or explore my story as a real-time 3D animation.
 
 **Live:** [ricardorato.dev](https://ricardorato.dev)
 
@@ -16,7 +16,9 @@ Personal portfolio of Ricardo Rato — software engineering and AI consulting. A
 
 ## Features
 
-- Single scroll page: Hero, About, Skills, Projects, Services, FAQ, Contact
+- Terminal-style entry page (`/pt`, `/en`) with mouse, touch and keyboard support
+- Portfolio (`/{lang}/portfolio`): Hero, About, Skills, Projects, Contact
+- **The Tower** (`/torre`): a Three.js animation of my life, from 1-bit graphics to Monte Carlo
 - Custom i18n with the locale in the URL (`/pt`, `/en`) and typed dictionaries
 - Contact form: Zod validation → Turnstile verification → saved to Postgres → owner notification + sender confirmation emails
 - WebGL animated background, scroll-triggered fade-ins
@@ -68,6 +70,7 @@ Open [http://localhost:3000](http://localhost:3000) — you will be redirected t
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `node tests/torre/<name>.test.mjs` | Run one test file of the animation |
 | `npx drizzle-kit generate` | Generate a SQL migration after changing `src/db/schema/` |
 | `npx drizzle-kit migrate` | Apply pending migrations |
 
@@ -75,7 +78,7 @@ Open [http://localhost:3000](http://localhost:3000) — you will be redirected t
 
 ```
 src/
-├── app/[lang]/        # Locale-scoped layout and the landing page
+├── app/[lang]/        # Layout, terminal entry page and portfolio/ (the landing page)
 ├── components/
 │   ├── ui/            # Reusable primitives (shadcn/ui + custom)
 │   ├── sections/      # Landing page sections
@@ -86,18 +89,29 @@ src/
 ├── db/                # Drizzle schema and migrations
 ├── actions/           # Server Actions (contact form)
 └── proxy.ts           # Supabase session refresh + locale redirect
+public/torre/          # The Tower: static Three.js animation, outside Next.js
+tests/torre/           # Its tests (plain Node, one process per file)
 ```
 
 ## Editing Content
 
-- **Projects:** add an entry to `src/lib/data/projects.ts` and its description (same `id`) to `src/lib/i18n/locales/{pt,en}/projects.ts`. Media goes in `public/`.
+- **Projects:** add an entry to `src/lib/data/projects.ts` and its title and description (same `id`) to `src/lib/i18n/locales/{pt,en}/projects.ts`. Media goes in `public/`.
 - **Skills:** `src/lib/data/skills.ts`
-- **Copy (all sections, services, FAQ):** `src/lib/i18n/locales/{pt,en}/` — keys must match in both locales.
+- **Copy (all sections):** `src/lib/i18n/locales/{pt,en}/` — keys must match in both locales.
 
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architectural decisions, data flow, conventions
 - [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) — tokens, typography, layout patterns and components
+
+## Third-party resources
+
+The Tower uses adapted data and sounds, credited inside the animation ("Credits"):
+
+- Terrain: LiDAR Digital Terrain Model, [Direção-Geral do Território](https://cdd.dgterritorio.gov.pt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resampled and adapted
+- Keystrokes: ["Mechanical-Keyboard: Typing"](https://freesound.org/s/331428/) by M4taiori, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cut and levelled
+- [Three.js](https://threejs.org/) 0.187.0, MIT
+- Music created with [ElevenLabs Music](https://elevenlabs.io/music), commercial license
 
 ## Deployment
 

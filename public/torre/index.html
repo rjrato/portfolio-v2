@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torre · Ricardo Rato</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+  <script type="module" src="main.js"></script>
+</head>
+<body class="em-post">
+  <!-- Arranque: cursor a piscar antes de os módulos carregarem. -->
+  <div id="terminal" role="log" aria-live="polite"><span class="cursor" aria-hidden="true"></span></div>
+
+  <canvas id="ecra" aria-label="Cena 3D da torre de vigia, controlada pelo scroll"></canvas>
+  <!-- Escurece nos cortes dos atalhos (saltos.js). -->
+  <div id="cortina" aria-hidden="true"></div>
+
+  <!-- Frase do final, na névoa. -->
+  <section id="final" hidden>
+    <p id="frase"></p>
+    <a id="conversar" href="/pt/portfolio#contact"></a>
+    <button id="recomecar" type="button" aria-keyshortcuts="R"></button>
+  </section>
+
+  <div id="percurso" aria-hidden="true"></div>
+
+  <div class="coluna">
+  <section id="ficha" hidden>
+    <h2 id="ficha-funcao"></h2>
+    <p id="ficha-local"></p>
+    <p id="ficha-estado" hidden></p>
+    <ul id="ficha-pontos"></ul>
+    <ul id="ficha-tecnologias" hidden></ul>
+    <p id="ficha-papel"></p>
+    <a id="ficha-ligacao" target="_blank" rel="noopener" hidden></a>
+  </section>
+
+  <!-- Comando em comando.js. -->
+  <canvas id="comando" role="img" hidden></canvas>
+
+  <nav id="atalhos"></nav>
+
+  <section class="painel era">
+    <p id="momento"></p>
+    <h1 id="vida"></h1>
+    <p id="rumo"></p>
+    <p id="nome"></p>
+    <p id="tecnica"></p>
+  </section>
+  </div>
+
+  <!-- Só se vê com os detalhes técnicos abertos (tecla T). -->
+  <section class="painel medidas" id="detalhes">
+    <pre id="medidas"></pre>
+    <button id="qualidade" type="button" aria-keyshortcuts="Q"></button>
+    <p id="nota-qualidade" role="status"></p>
+    <p id="atalhos-tecnicos"></p>
+    <button id="medir" type="button"></button>
+    <pre id="relatorio" aria-live="polite"></pre>
+  </section>
+
+  <!-- Ligar e desligar todo o som. Também com a tecla M. -->
+  <button id="som" type="button" aria-keyshortcuts="M" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z" />
+      <path class="ondas" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+      <path class="cruz" d="M16 9l6 6M22 9l-6 6" />
+    </svg>
+  </button>
+
+  <!-- Voltar ao site. Funciona mesmo que o main.js falhe. -->
+  <a id="voltar" href="/pt"><span aria-hidden="true">←</span> <span class="texto">Voltar ao site</span></a>
+  <!-- O main.js só corre depois do three.js. Sem isto, a página em inglês
+       mostrava primeiro o botão em português. Os textos são os de textos.js. -->
+  <script>
+    if (new URLSearchParams(location.search).get('lang') === 'en') {
+      document.documentElement.lang = 'en';
+      document.title = 'The Tower · Ricardo Rato';
+      const voltar = document.getElementById('voltar');
+      voltar.href = '/en';
+      voltar.querySelector('.texto').textContent = 'Back to site';
+    }
+  </script>
+
+  <!-- A barra de comandos: os textos estão em textos.js (PT e EN). -->
+  <nav class="painel ajuda"></nav>
+
+  <dialog id="creditos" aria-labelledby="creditos-titulo">
+    <h2 id="creditos-titulo"></h2>
+    <ul></ul>
+    <p></p>
+    <form method="dialog"><button></button></form>
+  </dialog>
+
+  <p id="erro" role="alert" hidden></p>
+</body>
+</html>

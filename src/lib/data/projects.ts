@@ -1,91 +1,74 @@
+import { torreUrl } from "@/lib/torre";
+import type { Locale } from "@/lib/i18n/config";
+import type { Translations } from "@/lib/i18n/dictionaries";
+
 /**
  * Projects Data
- * 
- * Estrutura modular para projetos. Para adicionar um novo projeto:
- * 1. Adicione uma nova entrada ao array `projects`
- * 2. Preencha os campos obrigatórios: id, title, stack
- * 3. Opcionalmente adicione: githubUrl, liveUrl, image
- * 4. Adicione a descrição em `src/lib/i18n/locales/{pt,en}/projects.ts`
- *    dentro de `descriptions`, com a mesma chave do `id`
  *
- * Para remover um projeto:
- * 1. Elimine a entrada correspondente do array
- * 2. Elimine a descrição correspondente nos dicionários
+ * Para adicionar um projeto:
+ * 1. Adicione uma entrada ao array `projects` (id e stack são obrigatórios)
+ * 2. Adicione o título e a descrição, com a mesma chave do `id`, em
+ *    `src/lib/i18n/locales/{pt,en}/projects.ts` (`titles` e `descriptions`)
+ *
+ * Para remover um projeto, elimine a entrada e os textos nos dois dicionários.
  */
+
+type ProjectTexts = Translations["projects"];
 
 export interface Project {
   /** id do projeto */
-  id: string;
-  /** Título do projeto */
-  title: string;
+  id: keyof ProjectTexts["titles"];
+  /** Etiqueta ao lado do título (opcional) */
+  label?: keyof ProjectTexts["labels"];
   /** Stack tecnológica (separada por vírgula no display) */
   stack: string[];
   /** URL do repositório GitHub (opcional) */
   githubUrl?: string;
-  /** URL do projeto em produção (opcional) */
-  liveUrl?: string;
-  /** Caminho para imagem/animação do projeto em /public (opcional) */
-  image?: string;
+  /** URL do projeto em produção (opcional). Uma função, se depender da língua */
+  liveUrl?: string | ((lang: Locale) => string);
+  /** Caminho para imagem/animação do projeto em /public (opcional). Uma função, se tiver texto traduzido */
+  image?: string | ((lang: Locale) => string);
+  /** Dimensões reais do ficheiro. Reservam o espaço, para a página não saltar ao carregar */
+  imageSize?: { width: number; height: number };
 }
 
 export const projects: Project[] = [
   {
+    id: "torre",
+    stack: ["Three.js", "WebGL2", "GLSL", "JavaScript", "Web Audio"],
+    liveUrl: (lang) => torreUrl(lang, { start: true }),
+    image: "/torre-eras.webp",
+    imageSize: { width: 1600, height: 750 },
+  },
+  {
     id: "eatease",
-    title: "Eatease",
     stack: ["React", "TypeScript", "Next.js", "Supabase", "Vercel"],
     liveUrl: "https://eatease.eu",
-    image: "/eatease.webp"
+    image: "/eatease.webp",
+    imageSize: { width: 1827, height: 849 },
   },
   {
     id: "greenlink",
-    title: "Greenlink",
     stack: ["React", "TypeScript", "Next.js", "Supabase", "Vercel"],
     liveUrl: "https://greenlink.pt",
-    image: "/greenlink.webp"
+    image: "/greenlink.webp",
+    imageSize: { width: 1283, height: 823 },
   },
   {
     id: "aventuras-no-limits",
-    title: "Aventura No Limits",
+    label: "freelance",
     stack: ["HTML", "CSS", "JavaScript", "Bootstrap"],
     githubUrl: "https://github.com/rjrato/aventuranolimits",
     liveUrl: "https://www.aventurasnolimits.com/",
-    image: "/aventuras-no-limits.webp"
+    image: "/aventuras-no-limits.webp",
+    imageSize: { width: 1654, height: 780 },
   },
   {
-    id: "simon-game",
-    title: "Simon Game",
-    stack: ["JavaScript", "HTML", "CSS", "Game Dev"],
-    githubUrl: "https://github.com/rjrato/Simon-Game",
-    liveUrl: "https://main.d30vxygnwrd7hy.amplifyapp.com/",
-    image: "/simon-game.mp4"
-  },
-  {
-    id: "pong-game",
-    title: "Pong Game",
-    stack: ["Python", "Tkinter", "Game Dev"],
-    githubUrl: "https://github.com/rjrato/Python-Projects/tree/main/Pong%20Game",
-    image: "/pong-game.mp4"
-  },
-  {
-    id: "snake-game",
-    title: "Snake Game",
-    stack: ["Python", "Tkinter", "Game Dev"],
-    githubUrl: "https://github.com/rjrato/Python-Projects/tree/main/Snake%20Game",
-    image: "/snake-game.mp4"
-  },
-  {
-    id: "turtle-crossing-game",
-    title: "Turtle Crossing",
-    stack: ["Python", "Tkinter", "Game Dev"],
-    githubUrl: "https://github.com/rjrato/Python-Projects/tree/main/Turtle%20Crossing%20Game",
-    image: "/turtle-crossing-game.mp4"
-  },
-  {
-    id: "shieldpass-vault",
-    title: "ShieldPass Vault",
-    stack: ["Python", "Security", "Encryption"],
-    githubUrl: "https://github.com/rjrato/Python-Projects/tree/main/ShieldPass%20Vault",
-    image: "/shieldpass-vault.webp"
+    id: "agente-procura",
+    stack: ["A*", "Greedy Search", "Bitboards"],
+    githubUrl: "https://github.com/rjrato/academic-projects/tree/main/AI",
+    image: (lang) => `/agente-procura-${lang}.webp`,
+    imageSize: { width: 1600, height: 1000 },
   },
 ];
 

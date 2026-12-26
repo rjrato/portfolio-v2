@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      // A animação é estática: precisa do ficheiro no endereço para os caminhos relativos.
+      { source: "/torre", destination: "/torre/index.html", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

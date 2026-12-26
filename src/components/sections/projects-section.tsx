@@ -2,13 +2,15 @@
 
 import { getAllProjects } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/sections/project-card";
+import type { Locale } from "@/lib/i18n/config";
 import type { Translations } from "@/lib/i18n/dictionaries";
 
 interface ProjectsSectionProps {
   dict: Translations["projects"];
+  lang: Locale;
 }
 
-export function ProjectsSection({ dict }: ProjectsSectionProps) {
+export function ProjectsSection({ dict, lang }: ProjectsSectionProps) {
   const projects = getAllProjects();
 
   return (
@@ -27,7 +29,7 @@ export function ProjectsSection({ dict }: ProjectsSectionProps) {
           {/* Right column - Projects */}
           <div className="space-y-6">
             {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} dict={dict} />
+              <ProjectCard key={project.id} project={project} dict={dict} lang={lang} />
             ))}
           </div>
         </div>

@@ -1,5 +1,8 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { torreUrl } from "@/lib/torre";
 import type { Translations } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -8,7 +11,7 @@ interface AboutSectionProps {
   lang: Locale;
 }
 
-export function AboutSection({ dict }: AboutSectionProps) {
+export function AboutSection({ dict, lang }: AboutSectionProps) {
   return (
     <section id="about" className="py-20 md:py-32">
       <div className="container px-6 md:px-12 xl:px-16">
@@ -30,9 +33,17 @@ export function AboutSection({ dict }: AboutSectionProps) {
             <p className="text-muted-foreground leading-relaxed text-base md:text-lg">
               {dict.description2}
             </p>
+            <Button asChild variant="outline" size="lg">
+              <a href={torreUrl(lang, { start: true })}>
+                {dict.storyLink}
+                <ArrowRight className="text-primary" aria-hidden="true" />
+              </a>
+            </Button>
+
             <p className="text-muted-foreground leading-relaxed text-base md:text-lg">
               {dict.description3}
             </p>
+            
             <blockquote className="border-l-4 border-primary pl-6 py-2 mt-8">
               <p className="text-xl md:text-2xl font-medium text-foreground italic">
                 {dict.quote}
