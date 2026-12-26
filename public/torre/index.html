@@ -44,13 +44,19 @@
 
   <nav id="atalhos"></nav>
 
-  <section class="painel era">
+  <section class="painel era" id="historia">
     <p id="momento"></p>
     <h1 id="vida"></h1>
     <p id="rumo"></p>
     <p id="nome"></p>
     <p id="tecnica"></p>
   </section>
+
+  <!-- Só em ecrãs pequenos: cada botão abre uma das duas caixas de cima. -->
+  <div id="separadores">
+    <button type="button" data-caixa="carreira" aria-controls="atalhos" aria-expanded="false"></button>
+    <button id="separador-historia" type="button" data-caixa="historia" aria-controls="historia" aria-expanded="false"></button>
+  </div>
   </div>
 
   <!-- Só se vê com os detalhes técnicos abertos (tecla T). -->

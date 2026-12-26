@@ -299,9 +299,16 @@ body.em-post { overflow: hidden; }
   text-decoration: underline;
 }
 .ajuda button:hover:not(:disabled) { background: none; }
-.ajuda span + span::before { content: ' · '; white-space: pre; }
+.ajuda > span + span::before { content: ' · '; white-space: pre; }
+.ajuda button { display: inline-block; }
 /* Sem teclado nem rato, estas dicas não servem. */
-@media (hover: none) and (pointer: coarse) { .ajuda .dica { display: none; } }
+@media (hover: none) and (pointer: coarse) {
+  .ajuda :is(.dica, .tecla), #recomecar .tecla { display: none; }
+  .ajuda button::first-letter { text-transform: uppercase; }
+}
+
+/* Os botões das caixas, só em ecrãs pequenos (em baixo). */
+#separadores { display: none; }
 
 #creditos {
   width: min(620px, calc(100vw - 32px));
@@ -325,29 +332,48 @@ body:has(#creditos[open]) { overflow: hidden; }
   .coluna { bottom: 80px; }
 }
 
-@media (max-width: 700px) {
+/* Telemóveis, ao alto e deitados. */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
   #terminal { padding: 16px 16px 88px; font-size: 14px; }
   /* Só a seta. O texto fica para os leitores de ecrã. */
   #voltar { width: 44px; padding: 0; justify-content: center; }
   #voltar .texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  /* Um comando por linha, só os essenciais. O R também está no final da visita. */
-  .ajuda { max-width: calc(100vw - 156px); font-size: 11px; line-height: 20px; }
-  .ajuda span { display: block; }
-  .ajuda span + span::before { content: none; }
-  .ajuda .dica, .ajuda span:has([data-acao="recomecar"]) { display: none; }
-  .coluna { bottom: 120px; gap: 12px; }
-  .com-detalhes :is(#atalhos, #comando) { display: none; }
-  #atalhos .nome { display: none; }
-  #atalhos button { min-width: 44px; min-height: 44px; justify-content: center; font-size: 14px; }
-  .nos-binoculos .coluna { bottom: 16px; }
-  .nos-binoculos .coluna { gap: 8px; }
-  #ficha { padding: 8px 12px; }
+  /* A barra fica só com o scroll e os créditos (e o saltar, no arranque). */
+  .ajuda { max-width: calc(100vw - 156px); min-height: 44px; font-size: 11px; line-height: 16px; }
+  .ajuda > span { display: block; }
+  .ajuda > span + span::before { content: none; }
+  .ajuda .tecla, .ajuda > span:is(.dica, :has([data-acao="recomecar"], [data-acao="detalhes"], [data-acao="lingua"])) { display: none; }
+  .ajuda button { padding: 10px 16px 10px 0; margin: -10px 0; } /* mais área para o dedo */
+  .ajuda button::first-letter { text-transform: uppercase; }
+  .nos-binoculos:not(.sem-paineis) .ajuda { display: block; }
+
+  /* As duas caixas começam fechadas e abrem por cima dos botões. */
+  .coluna { bottom: 72px; gap: 8px; }
+  #separadores { display: flex; gap: 8px; pointer-events: auto; }
+  #separadores button { min-width: 100px; min-height: 44px; padding: 0 12px; background: var(--fundo); }
+  #separadores button::after { content: ' ▴'; color: var(--ambar); }
+  #separadores button[aria-expanded="true"] { background: #3a2814; }
+  #separadores button[aria-expanded="true"]::after { content: ' ▾'; }
+  .sem-paineis #separadores { display: none; }
+  body:not(.com-carreira) #atalhos, body:not(.com-historia) .era { display: none; }
+  /* Aberta, a caixa toma o lugar da ficha, para não taparem o ecrã todo. */
+  :is(.com-carreira, .com-historia) #ficha { display: none; }
+  .nos-binoculos.com-historia #vida { display: block; }
+  .com-detalhes :is(#comando, #separadores, #atalhos, .era) { display: none; }
+  /* Abertos, os atalhos têm espaço para os nomes, e os números não servem no toque. */
+  #atalhos .tecla { display: none; }
+  .nos-binoculos #atalhos .nome { display: inline; }
+  #atalhos button { min-width: 44px; min-height: 44px; justify-content: center; font-size: 13px; }
+  #ficha { padding: 8px 12px; line-height: 1.3; }
+  #ficha #ficha-estado { margin-bottom: 6px !important; }
+  #ficha #ficha-tecnologias { margin-top: 6px; }
+  #ficha #ficha-papel { margin-top: 6px !important; }
+  #recomecar .tecla { display: none; }
   #ficha p { margin-bottom: 6px; }
   #ficha ul { font-size: 13px; }
   #ficha li + li { margin-top: 4px; }
   .era h1 { font-size: 16px; }
   .medidas { font-size: 12px; padding: 8px 10px; }
   #comando { --pixel: 3px; }
-  .na-abertura .coluna { top: 16px; bottom: auto; }
   .na-abertura .medidas { display: none; }
 }

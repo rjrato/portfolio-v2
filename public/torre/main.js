@@ -368,7 +368,10 @@ function criarMenu() {
       botao.innerHTML = '<span class="tecla"></span><span class="nome"></span>';
       botao.querySelector('.tecla').textContent = String(i + 1);
       botao.querySelector('.nome').textContent = textos.nomes[destino.nome].curto;
-      botao.addEventListener('click', () => irPara(destino));
+      botao.addEventListener('click', () => {
+        abrirCaixa(null);
+        irPara(destino);
+      });
       botoes.append(botao);
     });
     caixa.append(titulo, botoes);
@@ -378,6 +381,23 @@ function criarMenu() {
   el('atalhos').replaceChildren(...grupos);
 }
 criarMenu();
+
+// Em ecrãs pequenos, os atalhos e a história ficam fechados, para se ver a cena.
+// Abre-se um de cada vez. Em ecrãs grandes, o CSS mostra sempre os dois.
+const separadores = [...document.querySelectorAll('#separadores button')];
+const caixaAberta = () => separadores.find((b) => b.getAttribute('aria-expanded') === 'true')?.dataset.caixa ?? null;
+function abrirCaixa(nome) {
+  for (const botao of separadores) {
+    const aberta = botao.dataset.caixa === nome;
+    botao.setAttribute('aria-expanded', aberta);
+    document.body.classList.toggle(`com-${botao.dataset.caixa}`, aberta);
+  }
+}
+for (const botao of separadores) {
+  const { caixa } = botao.dataset;
+  botao.textContent = caixa === 'carreira' ? textosDoMenu().grupos.carreira : textosDoMenu().historia;
+  botao.addEventListener('click', () => abrirCaixa(caixaAberta() === caixa ? null : caixa));
+}
 
 let destinoAssinalado;
 function assinalarDestino(percurso) {
@@ -627,7 +647,8 @@ function aplicarCalor(calor, naBA11, forca, instante) {
 
 // --- A frase do final e o corte do movimento reduzido ---
 el('frase').textContent = textosDoFinal().frase;
-el('recomecar').textContent = textosDoFinal().recomecar;
+el('recomecar').innerHTML = '<span class="tecla">R · </span>';
+el('recomecar').append(textosDoFinal().recomecar);
 el('recomecar').addEventListener('click', () => recomecar());
 
 // A frase desenha-se na névoa. O texto de HTML fica transparente, mas
@@ -931,6 +952,8 @@ function atualizarPaineis({ percurso, estado, hora, resolucao, pedido }) {
   // O ano só muda quando o novo ano começa, por isso não é arredondado.
   const anoVisivel = Math.floor(percurso.ano + 1e-6);
   el('momento').textContent = `${anoVisivel} · ${formatarHora(hora)}`;
+  // Com a caixa fechada, o ano continua à vista no botão da história.
+  el('separador-historia').textContent = `${textosDoMenu().historia} · ${anoVisivel}`;
   const graus = (Math.round(percurso.agulha) + 360) % 360;
   el('rumo').textContent = percurso.naCupula
     ? `${String(graus).padStart(3, '0')}° ${nomeDoLugar(percurso.lugar)}`
@@ -1284,7 +1307,13 @@ function mostrarBarra(qual) {
     }
     const botao = document.createElement('button');
     botao.type = 'button';
-    botao.textContent = item.texto;
+    const [prefixo, nome] = item.texto.split(': ');
+    if (nome) {
+      const teclaDoBotao = document.createElement('span');
+      teclaDoBotao.className = 'tecla';
+      teclaDoBotao.textContent = `${prefixo}: `;
+      botao.append(teclaDoBotao, nome);
+    } else botao.textContent = item.texto;
     botao.dataset.acao = item.botao;
     const acoes = {
       lingua: mudarLingua,

@@ -219,7 +219,13 @@ As specs da animação estão fechadas. Aprovar esta spec autoriza **apenas** es
 Os links têm de funcionar com rato, teclado e toque, sem mexer no scroll nem disparar atalhos.
 
 ### 6.4 Telemóvel
-A opção 2 avisa que a experiência é melhor em computador, mas não a bloqueia. A 320 px, os painéis tapam grande parte da cena. Resolver isso fica para outra spec, depois de um teste num telemóvel real.
+A opção 2 avisa que a experiência é melhor em computador, mas não a bloqueia.
+
+**Revisto a 26 de dezembro**, depois de o autor experimentar no telemóvel. Até 700 px de largura, ou num telemóvel deitado:
+- A caixa dos atalhos e a da história começam fechadas. Ficam os botões "Carreira" e "História · ano", que abrem uma de cada vez. Escolher um atalho fecha a caixa.
+- A barra fica só com "Scroll: avançar" e "Créditos", também nos binóculos. No arranque, fica só "Saltar".
+- Não se mostram teclas, a língua nem os detalhes técnicos: a língua vem do link do site.
+- Uma caixa aberta toma o lugar da ficha.
 
 ## 7. A landing
 

@@ -326,6 +326,7 @@ const POST = {
 };
 
 // A barra de comandos do fundo: textos, botões e dicas (só com teclado e rato).
+// O que vem antes dos dois pontos num botão é a tecla, que não se mostra em ecrãs de toque.
 const BARRA = {
   pt: {
     visita: ['Scroll: avançar', { dica: '↑/↓: avançar/recuar' }, { dica: 'Rato: olhar' }, { dica: 'H: esconder' },
@@ -352,8 +353,8 @@ export const textosDaBarra = (l = lingua) => BARRA[l];
 
 // A frase do final e o botão que aparece com ela.
 const FINAL = {
-  pt: { frase: 'O futuro ainda está por calcular.', recomecar: 'R · Recomeçar' },
-  en: { frase: 'The future is still being computed.', recomecar: 'R · Restart' },
+  pt: { frase: 'O futuro ainda está por calcular.', recomecar: 'Recomeçar' },
+  en: { frase: 'The future is still being computed.', recomecar: 'Restart' },
 };
 export const textosDoFinal = (l = lingua) => FINAL[l];
 
@@ -499,6 +500,7 @@ export function textoDaNota() {
 const MENU = {
   pt: {
     titulo: 'Atalhos',
+    historia: 'História',
     grupos: { carreira: 'Carreira', projetos: 'Projetos' },
     nomes: {
       ba11: { curto: 'FAP - BA11', completo: 'Força Aérea, Base Aérea n.º 11, Beja' },
@@ -512,6 +514,7 @@ const MENU = {
   },
   en: {
     titulo: 'Shortcuts',
+    historia: 'History',
     grupos: { carreira: 'Career', projetos: 'Projects' },
     nomes: {
       ba11: { curto: 'BA11', completo: 'Air Force, Air Base 11, Beja' },
