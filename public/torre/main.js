@@ -8,7 +8,7 @@ import { direcaoSol, formatarHora, horaDoAno, posicaoSol } from './sol.js';
 import { criarMaterialSombra, uniformsEra } from './material.js';
 import { criarCena } from './cena.js';
 import { criarSprites } from './sprites.js';
-import { calcularLentes, nevoaDosBinoculos } from './binoculos.js';
+import { CAMPO, calcularLentes, campoOlhoNu, nevoaDosBinoculos } from './binoculos.js';
 import { CENAS } from './lugares.js';
 import { OLHOS_NA_VARANDA } from './terreno.js';
 import {
@@ -86,7 +86,6 @@ el('percurso').style.height = `${(PAGINAS + 1) * 100}vh`;
 
 const sprites = criarSprites();
 cena.add(sprites.grupo);
-const CAMPO = 50; // campo de visão vertical, em graus, a olho nu
 // A cor da névoa do futuro, em linear e HDR: depois do tone mapping, um cinzento
 // claro e ligeiramente frio, de nevoeiro.
 uniformsEra.uCorFuturo.value.setRGB(1.1, 1.14, 1.2, THREE.LinearSRGBColorSpace);
@@ -249,6 +248,29 @@ document.documentElement.addEventListener('pointerleave', () => {
   rato.y = 0;
 });
 
+// No toque, arrastar para os lados roda o olhar, como se se puxasse a cena. Ao
+// largar, volta ao percurso. Arrastar na vertical continua a ser o scroll: o
+// touch-action (estilo.css) entrega esses gestos ao browser, que manda pointercancel.
+let arrasto = null; // { id, x, y }
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || !e.isPrimary || e.target.closest?.('a, button, dialog')) return;
+  arrasto = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerId !== arrasto?.id) return;
+  const limite = (v) => Math.max(-1, Math.min(1, v));
+  rato.x = limite((arrasto.x - e.clientX) / (innerWidth * 0.4));
+  rato.y = limite((arrasto.y - e.clientY) / (innerHeight * 0.4));
+});
+for (const evento of ['pointerup', 'pointercancel']) {
+  addEventListener(evento, (e) => {
+    if (e.pointerId !== arrasto?.id) return;
+    arrasto = null;
+    rato.x = 0;
+    rato.y = 0;
+  });
+}
+
 // --- Atalhos ---
 // Teclas 1 a 7: ocorrências e projetos. Shift + 1 a 6: eras. Usa-se a tecla
 // física (event.code), porque o Shift muda o carácter.
@@ -395,7 +417,8 @@ function abrirCaixa(nome) {
 }
 for (const botao of separadores) {
   const { caixa } = botao.dataset;
-  botao.textContent = caixa === 'carreira' ? textosDoMenu().grupos.carreira : textosDoMenu().historia;
+  const { carreira, projetos } = textosDoMenu().grupos;
+  botao.textContent = caixa === 'carreira' ? `${carreira}\n&\n${projetos}` : textosDoMenu().historia;
   botao.addEventListener('click', () => abrirCaixa(caixaAberta() === caixa ? null : caixa));
 }
 
@@ -412,7 +435,23 @@ function assinalarDestino(percurso) {
 
 const GRAUS = Math.PI / 180;
 
-function atualizarCamara({ camara: lugar, azimute, elevacao, pesoOlhar }, lentes) {
+// Onde começam as caixas do fundo. Com a ficha por baixo da imagem, os binóculos e
+// a galeria ficam ao centro do que sobra e acompanham as caixas a abrir e a fechar.
+let topoDasCaixas = innerHeight;
+let livreAte = innerHeight;
+function medirCaixas() {
+  const { top, height } = document.querySelector('.coluna').getBoundingClientRect();
+  topoDasCaixas = height > 0 ? top : innerHeight;
+}
+new ResizeObserver(medirCaixas).observe(document.querySelector('.coluna'));
+addEventListener('resize', medirCaixas);
+function acompanharCaixas(comBinoculos, suave) {
+  // Com os círculos ainda a abrir, não há movimento para suavizar.
+  const abertos = comBinoculos?.binoculos >= 0.75;
+  livreAte += (topoDasCaixas - livreAte) * (abertos ? suave : 1);
+}
+
+function atualizarCamara({ camara: lugar, azimute, elevacao, pesoOlhar, comBinoculos }, lentes) {
   camara.position.set(...lugar);
   // Na galeria não há lentes. A câmara fica como a olho nu (e o mundo nem se desenha).
   const pelosBinoculos = lentes !== null;
@@ -426,10 +465,13 @@ function atualizarCamara({ camara: lugar, azimute, elevacao, pesoOlhar }, lentes
       innerWidth / 2 - lentes.centroX, innerHeight / 2 - lentes.centroY,
       innerWidth, innerHeight
     );
-  } else if (camara.view?.enabled || camara.fov !== CAMPO) {
-    camara.fov = CAMPO;
-    camara.clearViewOffset();
-    camara.updateProjectionMatrix();
+  } else {
+    const campo = campoOlhoNu(innerWidth / innerHeight, comBinoculos?.binoculos);
+    if (camara.view?.enabled || camara.fov !== campo) {
+      camara.fov = campo;
+      camara.clearViewOffset();
+      camara.updateProjectionMatrix();
+    }
   }
   // O olhar do rato soma-se ao do percurso. Num olhar forçado, quase não conta.
   // Com os binóculos, o efeito do rato diminui tanto quanto o campo de visão.
@@ -580,7 +622,7 @@ function desenhar(
   uniformsEra.uGrelha.value.set(Math.round(p.linhas * camara.aspect), p.linhas);
 
   atualizarLuz(posicaoSol(hora), p);
-  const lentes = percurso.comBinoculos?.galeria ? null : calcularLentes(percurso.comBinoculos, innerWidth, innerHeight);
+  const lentes = percurso.comBinoculos?.galeria ? null : calcularLentes(percurso.comBinoculos, innerWidth, innerHeight, livreAte);
   atualizarCamara(percurso, lentes);
   binoculos.atualizar(percurso, camara);
   // O brilho tem um tamanho em píxeis da imagem interna, e cresce pouco com os binóculos.
@@ -619,7 +661,7 @@ function desenhar(
     separacao: lentes.separacao * escala,
   }, negro, aparecer);
   // Os painéis dos projetos, à resolução nativa, por cima da imagem.
-  galeria.desenhar(negro > 0 ? percurso.comBinoculos.galeria : null, instante, movimentoReduzido.matches);
+  galeria.desenhar(negro > 0 ? percurso.comBinoculos.galeria : null, instante, movimentoReduzido.matches, livreAte);
   // Só o PBR sem binóculos mostra o custo todo. Num ecrã com poucas linhas, o
   // Blinn-Phong também é nativo, mas é mais leve.
   const vistaCompleta = percurso.era >= ERAS.length - 1 && !percurso.comBinoculos;
@@ -710,10 +752,13 @@ let lugarDaFicha = null;
 function atualizarFicha({ comBinoculos }) {
   const aberta = comBinoculos ? suavizar(0.6, 1, comBinoculos.binoculos) : 0;
   const opacidade = aberta * (comBinoculos?.ficha ?? 1);
-  const ficha = aberta > 0 ? fichaDoLugar(comBinoculos.lugar) : null;
+  // A ficha ocupa o lugar logo na troca, ainda transparente, para as lentes já
+  // abrirem na posição certa.
+  const naTroca = comBinoculos?.binoculos >= 0.5;
+  const ficha = naTroca ? fichaDoLugar(comBinoculos.lugar) : null;
   el('ficha').hidden = !ficha;
   el('ficha').style.opacity = opacidade;
-  document.body.classList.toggle('nos-binoculos', aberta > 0);
+  document.body.classList.toggle('nos-binoculos', Boolean(naTroca));
   // Na galeria, a era e o rumo não mudam, a coluna fica só com o ano, para a ficha caber.
   document.body.classList.toggle('na-galeria', (comBinoculos?.galeria?.negro ?? 0) > 0.5);
   if (ficha && comBinoculos.lugar !== lugarDaFicha) {
@@ -1012,6 +1057,7 @@ function ciclo(agora) {
   // A animação de cada cena começa ao vê-la pelos binóculos e recomeça ao voltar a
   // entrar. A galeria não tem relógio (RETRATOS só tem as cenas).
   const { comBinoculos, pelosBinoculos } = percursoEm(fixo ?? t);
+  acompanharCaixas(comBinoculos, semOlhar ? 1 : suave);
   const missao = relogio.missao(pelosBinoculos ? comBinoculos.lugar : null, parado || movimentoReduzido.matches);
   const quadro = desenhar(fixo ?? t, ajustesFixos, undefined, relogio.instante(parado), missao);
   medidor.terminar({

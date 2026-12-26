@@ -14,6 +14,25 @@ const PERTO = 0.058;   // na troca: tapa o ecrã até 2,4:1, e as oculares ficam
 const FIM_GESTO = 0.49; // valor de "binoculos" em que o gesto acaba
 const TAN_CAMPO = Math.tan((25 * Math.PI) / 180); // metade do campo a olho nu
 
+// O campo vertical a olho nu, em graus. São 50, mas num ecrã ao alto a imagem ficava
+// com metade da largura e parecia ampliada. Aí, o campo abre até se ver em largura
+// o que um ecrã quadrado mostra, com um limite, para a perspetiva não se deformar.
+export const CAMPO = 50;
+const CAMPO_MAXIMO = 80;
+const tanOlhoNu = (proporcao) => Math.min(
+  Math.max(TAN_CAMPO, TAN_CAMPO / proporcao),
+  Math.tan((CAMPO_MAXIMO / 2) * (Math.PI / 180)),
+);
+// Durante o gesto, o campo volta aos 50 graus: é para eles que o modelo tapa o ecrã.
+export function campoOlhoNu(proporcao, binoculos = 0) {
+  const largo = (2 * Math.atan(tanOlhoNu(proporcao)) * 180) / Math.PI;
+  return largo + (CAMPO - largo) * suavizar(0, FIM_GESTO, binoculos);
+}
+
+// A ficha fica ao lado da imagem (true) ou por baixo dela (false).
+export const TEXTO = 376; // largura reservada para a ficha, quando está ao lado
+export const fichaAoLado = (largura, altura) => largura > altura && largura >= 560;
+
 // Posição no referencial da câmara, em metros: x para a direita, y para cima e
 // z para trás. As inclinações estão em radianos. Só depende de "binoculos", por
 // isso baixar é o mesmo gesto ao contrário.
@@ -47,19 +66,20 @@ const CAMPO_FINAL = 7.5;
 const AMPLIACAO_MINIMA = 1.6;
 const ZOOM_MINIMO = 1.3;
 const SEPARACAO = 0.6; // distância do centro de cada círculo ao meio, em raios
-const TEXTO = 376;     // largura reservada para o texto, em ecrãs largos
+const FOLGA = 12;      // píxeis à volta dos círculos
 
-// As medidas estão em píxeis da página, com a origem em cima.
-export function calcularLentes(visita, largura, altura) {
+// As medidas estão em píxeis da página, com a origem em cima. "livreAte" é onde
+// começam as caixas do fundo, quando a ficha está por baixo: os círculos ficam ao
+// centro do espaço que sobra e encolhem se não couberem.
+export function calcularLentes(visita, largura, altura, livreAte = altura) {
   if (!visita || visita.binoculos < 0.5) return null;
   const { binoculos, zoom } = visita;
 
-  // Em ecrãs largos, o texto fica à esquerda. Nos estreitos, fica em baixo.
-  const aoLado = largura >= 900 && largura > altura;
+  const aoLado = fichaAoLado(largura, altura);
   const livre = aoLado ? largura - TEXTO : largura;
-  const raioFinal = Math.min((livre - 24) / (2 + 2 * SEPARACAO), altura * (aoLado ? 0.45 : 0.2));
+  const raioFinal = Math.min((livre - 24) / (2 + 2 * SEPARACAO), aoLado ? altura * 0.45 : Math.max(48, livreAte / 2 - FOLGA));
   const centroX = aoLado ? TEXTO + livre / 2 : largura / 2;
-  const centroY = aoLado ? altura / 2 : raioFinal + 12;
+  const centroY = aoLado ? altura / 2 : Math.max(raioFinal + FOLGA, livreAte / 2);
 
   // Como nuns binóculos verdadeiros: ao encostar os olhos, o círculo de luz
   // cresce até ao tamanho final. No início cresce depressa, para o ecrã ficar
@@ -67,7 +87,7 @@ export function calcularLentes(visita, largura, altura) {
   const abrir = 1 - (1 - limitar((binoculos - 0.5) / 0.5, 0, 1)) ** 2;
   const raio = raioFinal * abrir;
 
-  const tanMaximo = (raioFinal * TAN_CAMPO) / (AMPLIACAO_MINIMA * (altura / 2));
+  const tanMaximo = (raioFinal * tanOlhoNu(largura / altura)) / (AMPLIACAO_MINIMA * (altura / 2));
   const inicial = Math.min(CAMPO_INICIAL, (2 * Math.atan(tanMaximo) * 180) / Math.PI);
   const final = Math.min(CAMPO_FINAL, inicial / ZOOM_MINIMO);
 

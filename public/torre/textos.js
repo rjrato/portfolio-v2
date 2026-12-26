@@ -500,12 +500,12 @@ export function textoDaNota() {
 const MENU = {
   pt: {
     titulo: 'Atalhos',
-    historia: 'História',
+    historia: 'Percurso',
     grupos: { carreira: 'Carreira', projetos: 'Projetos' },
     nomes: {
-      ba11: { curto: 'FAP - BA11', completo: 'Força Aérea, Base Aérea n.º 11, Beja' },
-      salvada: { curto: 'GNR - Patrulha', completo: 'GNR, posto territorial da Salvada' },
-      moura: { curto: 'GNR - UEPS', completo: 'GNR, UEPS, Moura' },
+      ba11: { curto: 'FAP-BA11', completo: 'Força Aérea, Base Aérea n.º 11, Beja' },
+      salvada: { curto: 'GNR-PTER Salvada', completo: 'GNR, posto territorial da Salvada' },
+      moura: { curto: 'GNR-UEPS', completo: 'GNR, UEPS, Moura' },
       portefolio: { curto: 'ricardorato.dev', completo: 'Projeto ricardorato.dev' },
       eatease: { curto: 'Eatease', completo: 'Projeto EatEase' },
       greenlink: { curto: 'GreenLink', completo: 'Projeto GreenLink' },
@@ -514,12 +514,12 @@ const MENU = {
   },
   en: {
     titulo: 'Shortcuts',
-    historia: 'History',
+    historia: 'Journey',
     grupos: { carreira: 'Career', projetos: 'Projects' },
     nomes: {
-      ba11: { curto: 'BA11', completo: 'Air Force, Air Base 11, Beja' },
-      salvada: { curto: 'Salvada', completo: 'GNR, Salvada local station' },
-      moura: { curto: 'Moura', completo: 'GNR, UEPS, Moura' },
+      ba11: { curto: 'FAP-BA11', completo: 'Air Force, Air Base 11, Beja' },
+      salvada: { curto: 'GNR-PTER Salvada', completo: 'GNR, Salvada local station' },
+      moura: { curto: 'GNR-UEPS', completo: 'GNR, UEPS, Moura' },
       portefolio: { curto: 'ricardorato.dev', completo: 'Project ricardorato.dev' },
       eatease: { curto: 'EatEase', completo: 'Project EatEase' },
       greenlink: { curto: 'GreenLink', completo: 'Project GreenLink' },

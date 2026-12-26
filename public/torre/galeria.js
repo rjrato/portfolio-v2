@@ -16,6 +16,7 @@
 // Isto é só interface: não muda o percurso, por isso voltar atrás continua igual.
 
 import * as THREE from 'three';
+import { TEXTO, fichaAoLado } from './binoculos.js';
 import { MARCOS } from './percurso.js';
 import { desenharAgente } from './agente.js';
 import { fichaDoLugar, lingua } from './textos.js';
@@ -28,7 +29,6 @@ const CHAO = ALTO - ALTURA / 2 - 0.035;
 const AO_LADO = 3.6;           // deslocamento lateral em s = 1: aí, já está fora do ecrã
 const RODA = [8, 62];          // graus: inclinação ao centro e quanto roda por unidade de s
 const LIMITE = 1.35;
-const TEXTO = 376;             // largura da coluna da ficha em ecrãs largos (binoculos.js)
 const APONTAVEL = 0.5;         // só o painel a menos de meia posição do centro reage ao rato
 const SUAVIDADE = 0.12;        // segundos: constante de tempo da viragem ao passar o rato
 
@@ -180,7 +180,7 @@ export function criarGaleria(renderer) {
   });
 
   // Com movimento reduzido, os painéis não andam nem rodam: trocam ao centro.
-  function desenhar(galeria, instante, reduzido = false) {
+  function desenhar(galeria, instante, reduzido = false, livreAte = innerHeight) {
     ativa = Boolean(galeria) && galeria.negro >= 1;
     if (!galeria || galeria.negro <= 0) {
       if (anterior !== null) {
@@ -201,14 +201,14 @@ export function criarGaleria(renderer) {
     if (desenharAgente(tela.getContext('2d'), instante)) texturaAgente.needsUpdate = true;
 
     // Em ecrãs largos, a ficha fica à esquerda e os painéis no resto. Nos
-    // estreitos, a ficha fica em baixo e os painéis em cima. "unidade" é o
+    // estreitos, a ficha fica em baixo e os painéis ao centro do espaço livre. "unidade" é o
     // tamanho no ecrã, em píxeis da página, de 1 unidade a D de distância.
     const [largura, altura] = [innerWidth, innerHeight];
-    const aoLado = largura >= 900 && largura > altura;
+    const aoLado = fichaAoLado(largura, altura);
     const livre = aoLado ? largura - TEXTO : largura;
-    const unidade = aoLado ? Math.min(livre * 0.34, altura * 0.36) : Math.min(largura * 0.4, altura * 0.17);
+    const unidade = aoLado ? Math.min(livre * 0.34, altura * 0.36) : Math.max(40, Math.min(largura * 0.42, (livreAte - 32) / ALTURA));
     const centroX = aoLado ? TEXTO + livre / 2 : largura / 2;
-    const centroY = aoLado ? altura * 0.42 : altura * 0.06 + unidade * ALTURA / 2;
+    const centroY = aoLado ? altura * 0.42 : livreAte / 2;
     camara.aspect = largura / altura;
     camara.fov = (2 * Math.atan(altura / (2 * unidade * D)) * 180) / Math.PI;
     camara.setViewOffset(largura, altura, largura / 2 - centroX, altura / 2 - centroY, largura, altura);

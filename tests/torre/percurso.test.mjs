@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import {
-  CORPO, INICIO_NEVOA, calcularLentes, gestoDosBinoculos, nevoaDosBinoculos,
+  CAMPO, CORPO, INICIO_NEVOA, calcularLentes, campoOlhoNu, fichaAoLado, gestoDosBinoculos, nevoaDosBinoculos,
 } from '../../public/torre/binoculos.js';
 import { CENAS, RUMOS } from '../../public/torre/lugares.js';
 import {
@@ -20,7 +20,6 @@ globalThis.location ??= { search: '' };
 const { textoDoAno } = await import('../../public/torre/textos.js');
 
 const RAD = Math.PI / 180;
-const CAMPO = 50; // campo de visão vertical a olho nu, como em main.js
 const N = 40000;
 const quadros = Array.from({ length: N + 1 }, (_, i) => percursoEm(i / N));
 const ENTRADA = 15.9;
@@ -300,7 +299,7 @@ teste('até à saída, fica-se no posto, exceto em Moura, que se vê da lateral 
 // --- Zoom, névoa e datas ---
 teste('a primeira imagem pelos binóculos já está ampliada, e o zoom só aproxima', () => {
   for (const [l, a] of [[1280, 640], [1718, 1276], [1200, 500], [390, 844], [360, 640]]) {
-    const aOlhoNu = a / 2 / Math.tan((CAMPO / 2) * RAD); // píxeis por radiano, ao centro
+    const aOlhoNu = a / 2 / Math.tan((campoOlhoNu(l / a) / 2) * RAD); // píxeis por radiano, ao centro
     let anterior = 0;
     for (const zoom of [0, 0.25, 0.5, 0.75, 1]) {
       const { campo, raioFinal } = calcularLentes({ binoculos: 1, zoom }, l, a);
@@ -310,6 +309,29 @@ teste('a primeira imagem pelos binóculos já está ampliada, e o zoom só aprox
       anterior = ampliacao;
     }
   }
+});
+
+teste('num ecrã ao alto, o campo abre, mas volta aos 50 graus antes da troca', () => {
+  assert.equal(CAMPO, 50);
+  for (const proporcao of [1, 1.78, 2.4]) assert.ok(Math.abs(campoOlhoNu(proporcao) - 50) < 1e-9);
+  assert.ok(campoOlhoNu(0.46) > 75 && campoOlhoNu(0.46) <= 80 + 1e-9);
+  assert.ok(Math.abs(campoOlhoNu(0.46, 0.49) - 50) < 1e-9);
+  // Com o campo aberto, os binóculos continuam a entrar por baixo do ecrã.
+  const inicio = gestoDosBinoculos({ binoculos: 1e-4 });
+  assert.ok((inicio.y + 0.07) / -inicio.z < -Math.tan((campoOlhoNu(0.46) / 2) * RAD));
+});
+
+teste('com a ficha por baixo, os círculos ficam ao centro do espaço livre', () => {
+  for (const [l, a] of [[320, 568], [375, 667], [412, 915]]) {
+    assert.equal(fichaAoLado(l, a), false);
+    for (const livre of [a - 140, a * 0.6, a * 0.4]) {
+      const { centroX, centroY, raioFinal, separacao } = calcularLentes({ binoculos: 1, zoom: 0 }, l, a, livre);
+      assert.ok(Math.abs(centroY - livre / 2) < 1e-9, 'não está ao centro');
+      assert.ok(centroY - raioFinal >= 0 && centroY + raioFinal <= livre, 'toca nas caixas');
+      assert.ok(centroX - separacao - raioFinal >= 0, 'sai do ecrã');
+    }
+  }
+  assert.equal(fichaAoLado(740, 360), true);
 });
 
 teste('a névoa esconde os edifícios no início e desaparece antes do fim do zoom', () => {

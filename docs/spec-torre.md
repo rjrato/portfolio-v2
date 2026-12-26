@@ -222,10 +222,13 @@ Os links têm de funcionar com rato, teclado e toque, sem mexer no scroll nem di
 A opção 2 avisa que a experiência é melhor em computador, mas não a bloqueia.
 
 **Revisto a 26 de dezembro**, depois de o autor experimentar no telemóvel. Até 700 px de largura, ou num telemóvel deitado:
-- A caixa dos atalhos e a da história começam fechadas. Ficam os botões "Carreira" e "História · ano", que abrem uma de cada vez. Escolher um atalho fecha a caixa.
+- A caixa dos atalhos e a da história começam fechadas. Ficam os botões "Carreira & Projetos" e "Percurso · ano", que abrem uma de cada vez. Escolher um atalho fecha a caixa.
 - A barra fica só com "Scroll: avançar" e "Créditos", também nos binóculos. No arranque, fica só "Saltar".
 - Não se mostram teclas, a língua nem os detalhes técnicos: a língua vem do link do site.
 - Uma caixa aberta toma o lugar da ficha.
+- Os binóculos e a galeria ficam ao centro do espaço livre por cima das caixas e deslocam-se quando estas abrem ou fecham. Deitado, a ficha fica ao lado.
+- Ao alto, o campo de visão vertical abre de 50 até 80 graus, para a imagem não parecer ampliada.
+- Arrastar o dedo para os lados roda o olhar. Na vertical, continua a ser scroll.
 
 ## 7. A landing
 

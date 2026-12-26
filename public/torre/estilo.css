@@ -12,6 +12,8 @@ body {
   background: #140e0a;
   color: var(--texto);
   font: 14px/1.45 ui-monospace, Consolas, monospace;
+  /* Na vertical, o dedo faz scroll. Para os lados, roda o olhar (main.js). */
+  touch-action: pan-y pinch-zoom;
 }
 
 #ecra {
@@ -350,7 +352,7 @@ body:has(#creditos[open]) { overflow: hidden; }
   /* As duas caixas começam fechadas e abrem por cima dos botões. */
   .coluna { bottom: 72px; gap: 8px; }
   #separadores { display: flex; gap: 8px; pointer-events: auto; }
-  #separadores button { min-width: 100px; min-height: 44px; padding: 0 12px; background: var(--fundo); }
+  #separadores button { min-width: 100px; min-height: 44px; padding: 6px 12px; background: var(--fundo); line-height: 1.25; text-align: center; white-space: pre-line; }
   #separadores button::after { content: ' ▴'; color: var(--ambar); }
   #separadores button[aria-expanded="true"] { background: #3a2814; }
   #separadores button[aria-expanded="true"]::after { content: ' ▾'; }
@@ -376,4 +378,9 @@ body:has(#creditos[open]) { overflow: hidden; }
   .medidas { font-size: 12px; padding: 8px 10px; }
   #comando { --pixel: 3px; }
   .na-abertura .medidas { display: none; }
+}
+
+/* Telemóveis baixos, ao alto: na galeria, a imagem precisa do espaço das tecnologias e do papel. */
+@media (max-width: 559px) and (max-height: 640px) {
+  .na-galeria #ficha :is(#ficha-tecnologias, #ficha-papel) { display: none; }
 }
